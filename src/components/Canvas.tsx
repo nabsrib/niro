@@ -35,6 +35,8 @@ import { importBoardFile } from '../boardActions';
 import { addImageFiles } from '../images';
 import { SHAPE_SIZES, SHAPE_START } from '../shapes';
 import { collapsedHidden, withTreeChildren } from '../trees';
+import { expandGroups, groupMembers, isWholeGroup } from '../arrange';
+import { openContextMenu } from './ContextMenu';
 import { startComment } from './Comments';
 import { eraseStroke, makePathItem, simplify, smoothPath } from '../pen';
 import { ConnectorLayer } from './ConnectorLayer';
@@ -50,7 +52,8 @@ const DRAG_THRESHOLD = 3;
 type FreeEnds = { from?: Vec; to?: Vec };
 
 type Gesture =
-  | { kind: 'pan'; startScreen: Vec; startCam: Camera }
+  /** `menuFor`: a right press (button 2) released without dragging opens the menu for this item / connector (or the board). */
+  | { kind: 'pan'; startScreen: Vec; startCam: Camera; button: number; menuFor: string | null }
   | {
       kind: 'move';
       startScreen: Vec;
@@ -60,7 +63,8 @@ type Gesture =
       freeEnds: Record<string, FreeEnds>;
       moved: boolean;
       /** On a click without drag inside a multi-selection, narrow to this id. */
-      collapseTo: string | null;
+      /** Released without dragging: select just these (one item of a group, or one group of many). */
+      collapseTo: string[] | null;
       /** Bounds of the moving items at the start (null if only connectors move). */
       bounds: Box | null;
       /** Items to snap against. */
@@ -261,7 +265,10 @@ export function Canvas() {
     // Pan: right or middle mouse drag (like Miro), hand tool, or space + drag.
     if (e.button === 1 || e.button === 2 || (e.button === 0 && (s.tool === 'hand' || s.spaceHeld))) {
       e.preventDefault();
-      begin(e, { kind: 'pan', startScreen: screen, startCam: s.camera });
+      // What a right click (no drag) would open the menu for: an item, a connector, or a frame by its title.
+      let menuFor = e.button === 2 ? (attr(target, 'data-item-id') ?? attr(target, 'data-connector-id')) : null;
+      if (menuFor && isFrame(s.items[menuFor]) && !target.closest('[data-frame-title]') && !s.selected.includes(menuFor)) menuFor = null;
+      begin(e, { kind: 'pan', startScreen: screen, startCam: s.camera, button: e.button, menuFor });
       setPanning(true);
       return;
     }
@@ -482,18 +489,22 @@ export function Canvas() {
 
     if (hitId || inSelection) {
       let selected = s.selected;
-      let collapseTo: string | null = null;
+      let collapseTo: string[] | null = null;
       if (hitId) {
+        // A grouped item brings its whole group; clicking again (no drag) picks just that item.
+        const members = s.items[hitId] ? groupMembers(s.items, s.order, hitId) : [hitId];
         const already = selected.includes(hitId);
         if (e.shiftKey) {
-          selected = already ? selected.filter((id) => id !== hitId) : [...selected, hitId];
+          selected = already
+            ? selected.filter((id) => !members.includes(id))
+            : [...selected, ...members.filter((m) => !selected.includes(m))];
           s.setSelected(selected);
           if (already) return;
         } else if (!already) {
-          selected = [hitId];
+          selected = members;
           s.setSelected(selected);
         } else if (selected.length > 1) {
-          collapseTo = hitId;
+          collapseTo = members.length > 1 && !isWholeGroup(selected, s.items, s.order) ? members : [hitId];
         }
       }
       // Locked items stay put (they can still be selected); a locked frame doesn't carry its contents.
@@ -690,7 +701,8 @@ export function Canvas() {
           const geo = connectorGeometry(c, s.items);
           if (geo?.samples.some((p) => containsPoint(rect, p))) hits.push(c.id);
         }
-        const next = Array.from(new Set([...g.base, ...hits]));
+        // Touching one member of a group picks the whole group.
+        const next = Array.from(new Set([...g.base, ...expandGroups(hits, s.items, s.order)]));
         if (next.length !== s.selected.length || next.some((id, i) => id !== s.selected[i])) {
           s.setSelected(next);
         }
@@ -853,11 +865,25 @@ export function Canvas() {
     if (g.kind === 'move' || g.kind === 'resize' || g.kind === 'create') s.layoutDecks();
 
     switch (g.kind) {
-      case 'pan':
+      case 'pan': {
         setPanning(false);
+        // Right click without dragging (dragging pans): the menu, for what was under the pointer.
+        const at = local(e);
+        if (g.button === 2 && dist(at, g.startScreen) < DRAG_THRESHOLD) {
+          const target = g.menuFor;
+          if (target && !s.selected.includes(target)) {
+            s.setSelected(s.items[target] ? groupMembers(s.items, s.order, target) : [target]);
+          } else if (!target) {
+            // On the board: keep a selection only when clicking inside it.
+            const box = boundsOf(s.selected.map((id) => s.items[id]).filter(Boolean));
+            if (!box || !containsPoint(box, screenToWorld(at, s.camera))) s.setSelected([]);
+          }
+          openContextMenu(at, screenToWorld(at, s.camera));
+        }
         break;
+      }
       case 'move':
-        if (!g.moved && g.collapseTo) s.setSelected([g.collapseTo]);
+        if (!g.moved && g.collapseTo) s.setSelected(g.collapseTo);
         break;
       case 'marquee':
         setMarquee(null);

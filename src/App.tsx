@@ -15,6 +15,8 @@ import { FocusMode } from './components/FocusMode';
 import { DevStats } from './components/DevStats';
 import { ExportDialog } from './components/ExportDialog';
 import { TemplatesDialog } from './components/TemplatesDialog';
+import { ContextMenu } from './components/ContextMenu';
+import { SearchBar } from './components/SearchBar';
 import { useBoard } from './store';
 import { ShortcutsHelp } from './components/ShortcutsHelp';
 import { Toolbar } from './components/Toolbar';
@@ -61,6 +63,8 @@ export default function App() {
       )}
       <ExportDialog />
       {!presenting && <TemplatesDialog />}
+      {!presenting && <ContextMenu />}
+      {!presenting && <SearchBar />}
       <AccountDialog />
       <ShareDialog />
       <Notice />

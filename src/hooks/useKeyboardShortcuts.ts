@@ -7,6 +7,7 @@ import { onPasteEvent, pickImageFiles, requestPaste } from '../images';
 import { toggleEmojiPicker } from '../components/EmojiPicker';
 import { askForLink } from '../links';
 import { toggleTemplates } from '../components/TemplatesDialog';
+import { openSearch } from '../components/SearchBar';
 
 /**
  * Start a mind map: the one selected shape becomes its central node, else a new
@@ -81,6 +82,19 @@ export function useKeyboardShortcuts() {
               () => ({ locked: unlock ? undefined : true }),
             );
           }
+          return;
+        }
+        // Ctrl+G groups the selection, Ctrl+Shift+G ungroups it.
+        if (key === 'g') {
+          e.preventDefault();
+          if (e.shiftKey) s.ungroupItems(s.selected);
+          else s.groupItems(s.selected);
+          return;
+        }
+        // Ctrl+F searches the board (instead of the browser's find, which can't see off-screen items).
+        if (key === 'f' && !e.shiftKey) {
+          e.preventDefault();
+          openSearch();
           return;
         }
         let handled = true;

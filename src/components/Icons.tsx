@@ -155,6 +155,80 @@ export const Icons = {
       <path d="M21 16l-5-5-9 9" />
     </Svg>
   ),
+  // Aligning items (a guide line and two blocks).
+  arrLeft: () => (
+    <Svg>
+      <path d="M4 3v18" />
+      <rect x="7" y="6" width="12" height="4" rx="1" />
+      <rect x="7" y="14" width="7" height="4" rx="1" />
+    </Svg>
+  ),
+  arrCenter: () => (
+    <Svg>
+      <path d="M12 3v18" />
+      <rect x="5" y="6" width="14" height="4" rx="1" />
+      <rect x="8" y="14" width="8" height="4" rx="1" />
+    </Svg>
+  ),
+  arrRight: () => (
+    <Svg>
+      <path d="M20 3v18" />
+      <rect x="5" y="6" width="12" height="4" rx="1" />
+      <rect x="10" y="14" width="7" height="4" rx="1" />
+    </Svg>
+  ),
+  arrTop: () => (
+    <Svg>
+      <path d="M3 4h18" />
+      <rect x="6" y="7" width="4" height="12" rx="1" />
+      <rect x="14" y="7" width="4" height="7" rx="1" />
+    </Svg>
+  ),
+  arrMiddle: () => (
+    <Svg>
+      <path d="M3 12h18" />
+      <rect x="6" y="5" width="4" height="14" rx="1" />
+      <rect x="14" y="8" width="4" height="8" rx="1" />
+    </Svg>
+  ),
+  arrBottom: () => (
+    <Svg>
+      <path d="M3 20h18" />
+      <rect x="6" y="5" width="4" height="12" rx="1" />
+      <rect x="14" y="10" width="4" height="7" rx="1" />
+    </Svg>
+  ),
+  spreadX: () => (
+    <Svg>
+      <path d="M3 4v16M21 4v16" />
+      <rect x="9.5" y="7" width="5" height="10" rx="1" />
+    </Svg>
+  ),
+  spreadY: () => (
+    <Svg>
+      <path d="M4 3h16M4 21h16" />
+      <rect x="7" y="9.5" width="10" height="5" rx="1" />
+    </Svg>
+  ),
+  group: () => (
+    <Svg>
+      <rect x="3" y="3" width="18" height="18" rx="2" strokeDasharray="3 2.5" />
+      <rect x="7" y="7" width="5" height="5" rx="1" />
+      <rect x="12" y="12" width="5" height="5" rx="1" />
+    </Svg>
+  ),
+  ungroup: () => (
+    <Svg>
+      <rect x="3" y="3" width="8" height="8" rx="1.5" />
+      <rect x="13" y="13" width="8" height="8" rx="1.5" />
+    </Svg>
+  ),
+  search: () => (
+    <Svg>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="M16 16l5 5" />
+    </Svg>
+  ),
   mindmap: () => (
     <Svg>
       <rect x="8.5" y="9.5" width="7" height="5" rx="2" />

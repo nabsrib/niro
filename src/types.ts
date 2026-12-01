@@ -127,6 +127,8 @@ export interface Item extends Box {
   thread?: CommentMessage[];
   /** Comment pins only: marked resolved (shown faded). */
   resolved?: boolean;
+  /** Group id (arrange.ts): items sharing one are selected and moved together; absent = not grouped. */
+  group?: string;
   /** Mind map / tree node (trees.ts); absent = not part of a tree. */
   tree?: TreeInfo;
   /** Frames only: a kanban column: the items directly inside stack in one tidy column. */

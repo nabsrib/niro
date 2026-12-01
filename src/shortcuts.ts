@@ -59,6 +59,9 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { label: 'Delete', combos: [['Del'], ['Backspace']] },
       { label: 'Select all', combos: [['Mod', 'A']] },
       { label: 'Lock / unlock', combos: [['Mod', 'Shift', 'L']] },
+      { label: 'Group / ungroup', combos: [['Mod', 'G'], ['Mod', 'Shift', 'G']] },
+      { label: 'Search the board', combos: [['Mod', 'F']] },
+      { label: 'Menu (copy, paste, group, align…)', combos: [['Right-click']] },
       { label: 'Deselect', combos: [['Esc']] },
       { label: 'Edit text or connector label', combos: [['Enter'], ['Double-click']] },
       { label: 'Finish editing', combos: [['Esc'], ['Mod', 'Enter']] },
@@ -100,7 +103,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { label: 'Open JSON (replace board)', combos: [['Mod', 'O']] },
       { label: 'Present frames as slides', combos: [['Alt', 'P']] },
       { label: 'Leave focus mode (nothing selected)', combos: [['Esc']] },
-      { label: 'Show shortcuts', combos: [['?']] },
+      { label: 'Help guide and shortcuts', combos: [['?']] },
     ],
   },
   {

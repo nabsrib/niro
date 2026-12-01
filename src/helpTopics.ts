@@ -1,0 +1,262 @@
+/**
+ * The help guide's topics (the "?" panel, Guide tab): what each part of niro is
+ * for and how to use it, in a few steps. Plain data; the panel turns `tryIt`
+ * actions into real ones. Keep in step with the README's feature list.
+ */
+
+/** Something the guide's "Try it" button can do. */
+export type HelpAction =
+  | 'sticky'
+  | 'shape'
+  | 'connector'
+  | 'pen'
+  | 'frame'
+  | 'comment'
+  | 'emoji'
+  | 'image'
+  | 'link'
+  | 'templates'
+  | 'mindmap'
+  | 'search'
+  | 'present'
+  | 'export';
+
+export interface HelpTopic {
+  id: string;
+  /** An emoji shown before the title. */
+  icon: string;
+  title: string;
+  /** One line: what it is for. */
+  what: string;
+  /** How to use it, step by step. */
+  steps: string[];
+  tryIt?: { label: string; action: HelpAction };
+}
+
+export const HELP_TOPICS: HelpTopic[] = [
+  {
+    id: 'move',
+    icon: '🧭',
+    title: 'Moving around',
+    what: 'The board is endless: pan and zoom to get anywhere.',
+    steps: [
+      'Scroll, right-drag, Space + drag or the Hand tool (H) to pan.',
+      'Ctrl + scroll or pinch to zoom; Shift+1 fits everything on screen.',
+      'The zoom controls sit in the bottom-right corner.',
+    ],
+  },
+  {
+    id: 'sticky',
+    icon: '🟨',
+    title: 'Sticky notes and text',
+    what: 'Quick notes and free text for ideas, labels and titles.',
+    steps: [
+      'N places a sticky note, T a text box: click the board (or drag to size).',
+      'Double-click (or Enter) to type; Esc or a click outside finishes.',
+      'The toolbar above changes size, bold, alignment and colors; select a few words to style just those.',
+    ],
+    tryIt: { label: 'Place a sticky note', action: 'sticky' },
+  },
+  {
+    id: 'shapes',
+    icon: '🔷',
+    title: 'Shapes and borders',
+    what: 'Boxes, circles, diamonds, arrows and more, with text inside.',
+    steps: [
+      'R opens the shapes flyout: pick a shape, then click or drag on the board (O for an ellipse).',
+      'Change the shape, border color, width and pattern from its toolbar.',
+      'Drag a corner to scale the shape and its text; typing more than fits makes it grow.',
+    ],
+    tryIt: { label: 'Pick a shape', action: 'shape' },
+  },
+  {
+    id: 'lines',
+    icon: '↗️',
+    title: 'Connectors (lines and arrows)',
+    what: 'Link shapes so the line follows them when they move.',
+    steps: [
+      'Select a shape and drag from one of its blue dots to another shape (or use L).',
+      'Hovering a dot previews a connected copy; click it to add the next step quickly.',
+      'From the line\'s toolbar: straight, elbow or curved, start and end shapes, dashes, a label and end labels (like 1 or *).',
+      'Drag the small dots on a selected line to bend it; double-click a bend to remove it.',
+    ],
+    tryIt: { label: 'Draw a connector', action: 'connector' },
+  },
+  {
+    id: 'draw',
+    icon: '✏️',
+    title: 'Drawing',
+    what: 'Freehand pen, highlighter and an eraser for sketching and marking up.',
+    steps: ['P for the pen, Shift+P for the highlighter, E for the eraser.', 'Pick colors and widths next to the toolbar.', 'The eraser only rubs out pen strokes, never other items.'],
+    tryIt: { label: 'Pick the pen', action: 'pen' },
+  },
+  {
+    id: 'media',
+    icon: '🖼️',
+    title: 'Images, emoji and link cards',
+    what: 'Bring pictures, reactions and web links onto the board.',
+    steps: [
+      'Paste a picture (Ctrl+V), drop image files on the board, or press I.',
+      'J opens the emoji picker: great for votes and status marks.',
+      'Paste a web address (or press K) to get a link card with the page\'s title.',
+    ],
+    tryIt: { label: 'Open the emoji picker', action: 'emoji' },
+  },
+  {
+    id: 'frames',
+    icon: '🖼',
+    title: 'Frames',
+    what: 'Titled areas that hold related things together; they also become slides.',
+    steps: [
+      'F, then click or drag; formats like 16:9, A4 and Phone are next to the toolbar.',
+      'Moving or copying a frame takes everything inside it along.',
+      'Its toolbar can fit it to its contents, clip what sticks out, hide it from others, stack cards (kanban) or copy a link to it.',
+      'The frames panel (niro menu) lists every frame with a thumbnail.',
+    ],
+    tryIt: { label: 'Draw a frame', action: 'frame' },
+  },
+  {
+    id: 'present',
+    icon: '▶️',
+    title: 'Slides and presenting',
+    what: 'Present frames as full-screen slides, right from the board.',
+    steps: [
+      'Alt+P (or Present, top right) shows every frame as a slide; arrows or Space move on, Esc ends.',
+      'The slides grid lets you reorder or skip slides; the Slides format makes a slide deck in one row.',
+      'Bring everyone (presentation controls) makes the people on the board follow you.',
+    ],
+    tryIt: { label: 'Start presenting', action: 'present' },
+  },
+  {
+    id: 'templates',
+    icon: '📋',
+    title: 'Templates',
+    what: 'Ready-made layouts: flowcharts, mind maps, UML, kanban, retros, SWOT and more.',
+    steps: [
+      'Shift+T (or the toolbar button) opens the gallery; click a template to add it to the middle of the view.',
+      'Templates are ordinary items: change anything; Ctrl+Z removes the whole template.',
+      'Select your own layout and use "Save as template" in its toolbar; it shows under My templates.',
+    ],
+    tryIt: { label: 'Open the templates', action: 'templates' },
+  },
+  {
+    id: 'mindmap',
+    icon: '🧠',
+    title: 'Mind maps and org charts',
+    what: 'Grow ideas from a central topic; the map arranges itself.',
+    steps: [
+      'Press M (or select a shape and click the mind map button) and type the main topic.',
+      'While typing: Tab adds a child, Enter adds a sibling, Shift+Enter a new line, Esc stops (an empty new node disappears).',
+      'Fold a branch with the – on a node\'s edge (+N brings it back).',
+      'Drag a node past its siblings to reorder it, or onto another node to move its branch there.',
+      'The node\'s toolbar switches between both sides, right side only and org chart (top-down).',
+    ],
+    tryIt: { label: 'Start a mind map', action: 'mindmap' },
+  },
+  {
+    id: 'kanban',
+    icon: '🗂️',
+    title: 'Kanban columns',
+    what: 'Columns of cards that stay neatly stacked, for tracking work.',
+    steps: [
+      'Use the Kanban board template, or turn on "Stack cards" in any frame\'s toolbar.',
+      'Drag a card into a column at the height you want: it slots in and the column closes up.',
+    ],
+    tryIt: { label: 'Open the templates', action: 'templates' },
+  },
+  {
+    id: 'diagrams',
+    icon: '📐',
+    title: 'Flowcharts, UML and databases',
+    what: 'Proper diagrams: flowchart shapes, class boxes, tables and relation ends.',
+    steps: [
+      'Flowchart shapes are in the R flyout: pill (start / end), rectangle, diamond (decision), parallelogram, document, cylinder.',
+      'UML class box: name, fields and methods; press Enter twice (or type --) to start a new section.',
+      'Database table: the first line is the table name, then one column per line (e.g. id  PK).',
+      'Line ends include ▷ inherits, ◇ has, ◆ owns and crow\'s feet (one, many…); end labels show 1 or *.',
+    ],
+    tryIt: { label: 'Open the templates', action: 'templates' },
+  },
+  {
+    id: 'arrange',
+    icon: '🧩',
+    title: 'Groups, align and order',
+    what: 'Keep things together and line them up neatly.',
+    steps: [
+      'Ctrl+G groups the selection, Ctrl+Shift+G ungroups. Click a member to select the group; click again to pick one item.',
+      'With two or more selected, the toolbar\'s align button lines them up or spreads them out evenly.',
+      '] brings to front, [ sends to back; arrows nudge (Shift = 10 px); Alt while dragging turns snapping off.',
+    ],
+  },
+  {
+    id: 'menu',
+    icon: '🖱️',
+    title: 'Right-click menu',
+    what: 'Every action for what is under the pointer.',
+    steps: [
+      'Right-click without dragging (dragging still pans).',
+      'On items: copy, paste, duplicate, delete, order, group, lock, align, save as template, export.',
+      'On the empty board: paste here, a sticky note here, templates, select all, zoom to fit, search.',
+    ],
+  },
+  {
+    id: 'search',
+    icon: '🔎',
+    title: 'Search',
+    what: 'Find any text on the board, even far off screen.',
+    steps: [
+      'Ctrl+F and type: every match gets an outline and the view glides to the first.',
+      'Enter or ↓ for the next, Shift+Enter or ↑ for the previous, Esc to close.',
+      'It looks in notes, shapes, frame titles, link cards, comments and line labels.',
+    ],
+    tryIt: { label: 'Search the board', action: 'search' },
+  },
+  {
+    id: 'comments',
+    icon: '💬',
+    title: 'Comments',
+    what: 'Discuss a spot on the board without changing it.',
+    steps: ['C, then click where the comment belongs; write and Post.', 'Click a pin to read and reply, resolve or delete it.'],
+    tryIt: { label: 'Add a comment', action: 'comment' },
+  },
+  {
+    id: 'lock',
+    icon: '🔒',
+    title: 'Lock',
+    what: 'Stop things from moving by accident (backgrounds, layouts).',
+    steps: ['Select and press Ctrl+Shift+L (or the lock button).', 'Locked items can still be selected and copied; unlock from their toolbar.'],
+  },
+  {
+    id: 'edit',
+    icon: '↩️',
+    title: 'Undo, copy and paste',
+    what: 'The everyday editing keys.',
+    steps: [
+      'Ctrl+Z undoes, Ctrl+Shift+Z or Ctrl+Y redoes (only your own changes).',
+      'Ctrl+C / X / V copy, cut and paste; Ctrl+D duplicates; Del deletes; Ctrl+A selects all.',
+    ],
+  },
+  {
+    id: 'files',
+    icon: '💾',
+    title: 'Boards, saving and files',
+    what: 'Many boards, saved as you go, and files to share.',
+    steps: [
+      'The niro menu (top left) makes, renames, duplicates and deletes boards. Everything saves by itself.',
+      'Export image saves a PNG or SVG of the board, the view, the selection, a frame or an area you pick.',
+      'Ctrl+S saves the board as a JSON file; Ctrl+O opens one (pictures included).',
+    ],
+    tryIt: { label: 'Export an image', action: 'export' },
+  },
+  {
+    id: 'together',
+    icon: '👥',
+    title: 'Working together',
+    what: 'Edit a board with others live (with the niro server).',
+    steps: [
+      'Sign in, then Share (top right) to invite people as editors or viewers, or turn on link access.',
+      'Everyone sees each other\'s cursors and selections; click an avatar to follow that person\'s view.',
+      'Owners can let guests (no account) join with just a name; viewers can look, follow and present.',
+    ],
+  },
+];

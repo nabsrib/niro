@@ -16,6 +16,7 @@ import {
 } from './types';
 import { SHAPE_KINDS } from './shapes';
 import { remapTrees } from './trees';
+import { remapGroups } from './arrange';
 import { normalizeRuns } from './richText';
 import { MIN_ITEM_SIZE, boundsOf, uid } from './geometry';
 import { CONNECTOR_DEFAULTS, LABEL_DEFAULTS } from './connectors';
@@ -188,8 +189,9 @@ function sanitizeItem(raw: unknown): Item | null {
         ...(rawTree.collapsed === true ? { collapsed: true } : {}),
       }
     : undefined;
-  const extras: Pick<Item, 'locked' | 'clip' | 'hiddenBy' | 'url' | 'thread' | 'resolved' | 'tree' | 'stack'> = {
+  const extras: Pick<Item, 'locked' | 'clip' | 'hiddenBy' | 'url' | 'thread' | 'resolved' | 'tree' | 'stack' | 'group'> = {
     ...(raw.locked === true ? { locked: true } : {}),
+    ...(typeof raw.group === 'string' && raw.group ? { group: raw.group.slice(0, 64) } : {}),
     ...(tree ? { tree } : {}),
     ...(type === 'frame' && raw.stack === true ? { stack: true } : {}),
     ...(type === 'frame' && raw.clip === true ? { clip: true } : {}),
@@ -403,8 +405,8 @@ export function prepareForInsert(content: BoardContent, center: Vec): BoardConte
     idMap.set(it.id, id);
     return { ...it, id, x: it.x + dx, y: it.y + dy };
   });
-  // Mind map nodes point at their parents' new ids.
-  const items = remapTrees(placed, idMap);
+  // Mind map nodes point at their parents' new ids; groups get new ids.
+  const items = remapGroups(remapTrees(placed, idMap));
   const move = (e: Endpoint): Endpoint =>
     e.kind === 'item'
       ? { ...e, itemId: idMap.get(e.itemId) ?? e.itemId }

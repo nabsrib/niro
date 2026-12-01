@@ -23,6 +23,7 @@ import type { Gap, Guide } from './snapping';
 import { prepareForInsert, type BoardContent } from './boardFile';
 import { ERASER_DEFAULT, HIGHLIGHTER_COLORS, HIGHLIGHTER_WIDTHS, PEN_COLORS, PEN_WIDTHS } from './pen';
 import { borderWidth, compartmentLayout, isCompartmentShape, shapeOf } from './shapes';
+import { alignDeltas, arrangeUnits, distributeDeltas, expandGroups, remapGroups, type AlignHow } from './arrange';
 import {
   BRANCH_COLORS,
   collapsedHidden,
@@ -256,6 +257,15 @@ export interface BoardState {
   setColor(ids: string[], color: string): void;
   /** Change items' style (text options etc.); `patch` gives each item's change. One undo step. */
   restyleItems(ids: string[], patch: (it: Item) => Partial<Item>): void;
+  /** Group the items in `ids` (two or more; they leave any group they were in). One undo step. */
+  groupItems(ids: string[]): void;
+  /** Take the items in `ids` (and the rest of their groups) out of their groups. One undo step. */
+  ungroupItems(ids: string[]): void;
+  /**
+   * Line the selected items up (groups count as one block; frames carry their
+   * contents): align an edge or centre, or spread them out evenly. One undo step.
+   */
+  arrangeItems(ids: string[], how: AlignHow | 'spreadX' | 'spreadY'): void;
 }
 
 /**
@@ -1033,6 +1043,45 @@ export const useBoard = create<BoardState>()((set, get) => ({
     }
     s.updateItems(patches);
   },
+  groupItems: (ids) => {
+    const s = get();
+    const targets = ids.filter((id) => s.items[id] && s.items[id].type !== 'comment');
+    if (s.readOnly || targets.length < 2) return;
+    const g = uid();
+    s.checkpoint();
+    s.updateItems(Object.fromEntries(targets.map((id) => [id, { group: g }])));
+    s.setSelected(targets);
+  },
+  ungroupItems: (ids) => {
+    const s = get();
+    const targets = expandGroups(ids, s.items, s.order).filter((id) => s.items[id]?.group);
+    if (s.readOnly || !targets.length) return;
+    s.checkpoint();
+    s.updateItems(Object.fromEntries(targets.map((id) => [id, { group: undefined }])));
+  },
+  arrangeItems: (ids, how) => {
+    const s = get();
+    if (s.readOnly) return;
+    const units = arrangeUnits(
+      ids.filter((id) => s.items[id] && !s.items[id].locked && s.items[id].type !== 'comment'),
+      s.items,
+    );
+    const deltas = how === 'spreadX' || how === 'spreadY' ? distributeDeltas(units, how === 'spreadX' ? 'x' : 'y') : alignDeltas(units, how);
+    const patches: Record<string, Partial<Item>> = {};
+    units.forEach((u, i) => {
+      const d = deltas[i];
+      if (!d.x && !d.y) return;
+      // Frames carry what is inside them.
+      for (const id of withFrameChildren(u.ids, s.items, s.order)) {
+        const it = s.items[id];
+        if (it && !it.locked && !patches[id]) patches[id] = { x: it.x + d.x, y: it.y + d.y };
+      }
+    });
+    if (!Object.keys(patches).length) return;
+    s.checkpoint();
+    s.updateItems(patches);
+    get().layoutDecks();
+  },
   restyleItems: (ids, patch) => {
     const s = get();
     const targets = ids.filter((id) => s.items[id]);
@@ -1087,8 +1136,8 @@ function insertCopies(clip: Clip): Clip {
     idMap.set(it.id, id);
     return { ...it, id, x: it.x + PASTE_OFFSET, y: it.y + PASTE_OFFSET };
   });
-  // Mind map nodes point at their copied parents.
-  const items = remapTrees(moved, idMap);
+  // Mind map nodes point at their copied parents; copied groups become new groups.
+  const items = remapGroups(remapTrees(moved, idMap));
   const remap = (e: Endpoint): Endpoint =>
     e.kind === 'item'
       ? { ...e, itemId: idMap.get(e.itemId) ?? e.itemId }

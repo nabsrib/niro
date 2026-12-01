@@ -38,6 +38,8 @@ import { tooltip } from '../shortcuts';
 import { saveSelectionAsTemplate } from '../templateActions';
 import { isCompartmentShape, shapeOf } from '../shapes';
 import { treeLayoutOf, treeRootOf } from '../trees';
+import { isWholeGroup } from '../arrange';
+import { ArrangeButtons } from './ArrangeMenu';
 
 type ScreenBox = { left: number; top: number; width: number; height: number };
 
@@ -94,8 +96,15 @@ export function ContextToolbar({ box, ids, editing = false }: { box: ScreenBox; 
       : LABEL_SIZES;
   const labelColor = labeled[0]?.labelColor ?? LABEL_DEFAULTS.color;
   const [colorsOpen, setColorsOpen] = useState(false);
+  const [alignOpen, setAlignOpen] = useState(false);
   const selectionKey = ids.join(',');
-  useEffect(() => setColorsOpen(false), [selectionKey]);
+  useEffect(() => {
+    setColorsOpen(false);
+    setAlignOpen(false);
+  }, [selectionKey]);
+  // The selection is exactly one group: offer Ungroup instead of Group.
+  const order = useBoard((st) => st.order);
+  const wholeGroup = selItems.length > 1 && selItems.length === ids.length && isWholeGroup(ids, items, order);
 
   // Flip below the selection when there is no room above it.
   const above = box.top > 70;
@@ -530,6 +539,35 @@ export function ContextToolbar({ box, ids, editing = false }: { box: ScreenBox; 
             ))}
           </div>
           <div className="divider" />
+        </>
+      )}
+      {selItems.length > 1 && (
+        <>
+          {wholeGroup ? (
+            <button className="icon-btn" title={tooltip('Ungroup', ['Mod', 'Shift', 'G'])} aria-label="Ungroup" onClick={() => s.ungroupItems(ids)}>
+              <Icons.ungroup />
+            </button>
+          ) : (
+            <button className="icon-btn" title={tooltip('Group', ['Mod', 'G'])} aria-label="Group" onClick={() => s.groupItems(ids)}>
+              <Icons.group />
+            </button>
+          )}
+          <div className="text-color">
+            <button
+              className={`icon-btn${alignOpen ? ' icon-btn--active' : ''}`}
+              title="Align and distribute"
+              aria-label="Align and distribute"
+              aria-expanded={alignOpen}
+              onClick={() => setAlignOpen((o) => !o)}
+            >
+              <Icons.arrLeft />
+            </button>
+            {alignOpen && (
+              <div className="text-color__menu arrange-pop">
+                <ArrangeButtons ids={ids} done={() => setAlignOpen(false)} />
+              </div>
+            )}
+          </div>
         </>
       )}
       {selItems.length > 0 && (

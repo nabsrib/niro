@@ -106,11 +106,22 @@ no account needed), and a small optional server adds what makes a whiteboard a t
   and images keep their shape; Shift locks it for others; dragging a shape's corner scales its text too),
   duplicate, copy / cut / paste, delete, arrow-key nudge, bring to
   front / send to back, color palette.
+- **Groups** (Ctrl+G, Ctrl+Shift+G to ungroup, or the selection toolbar): clicking one member selects the whole
+  group; click it again to pick just that item. Groups move, copy and align as one block.
+- **Align and distribute** (selection toolbar's align menu or the right-click menu): line items up on their
+  left, centre, right, top, middle or bottom, or spread three or more out evenly. Frames bring their contents.
+- **Right-click menu**: right-click without dragging (dragging still pans) for copy, cut, paste, duplicate,
+  delete, order, group, lock, align, save as template and export; on the board: paste here, a sticky note here,
+  templates, select all, zoom to fit and search.
+- **Search** (Ctrl+F): finds text in stickies, shapes, text, frame titles, link cards, comments and line labels
+  anywhere on the board; every hit is outlined, Enter / Shift+Enter (or ↓ / ↑) glide to the next / previous one.
 - **Snapping**: edges and centers line up with nearby items (pink guides), and moving snaps to equal spacing
   with gap markers. Hold Alt to move freely.
 - **Undo / redo**: 200 steps; undo only reverts your own changes, never someone else's.
-- **Zoom controls**, fit to content, and a keyboard shortcuts panel (the **?** button or the `?` key; shows
-  Cmd / Option on a Mac).
+- **Zoom controls** and fit to content.
+- **Help** (the **?** button in the bottom-right corner, the `?` key, or the right-click menu): a **Guide** with
+  a topic for every part of the board (what it is for, how to use it step by step, and a "Try it" button), with a
+  topic finder; and **Shortcuts**, every keyboard shortcut (shows Cmd / Option on a Mac).
 
 ### Text
 
@@ -273,6 +284,9 @@ phone ──Wi-Fi──► your computer :5173 (Vite: the app)
 | M | Mind map (from the selected shape, or a new one) |
 | Tab / Enter / Shift+Enter (in a mind map node) | Add a child / a sibling / a new line |
 | Ctrl+Shift+L | Lock / unlock the selection |
+| Ctrl+G, Ctrl+Shift+G | Group, ungroup |
+| Ctrl+F | Search the board (Enter / Shift+Enter: next / previous) |
+| Right-click (no drag) | Menu for the item, the selection or the board |
 | Right-drag, middle-drag, Space + drag | Pan |
 | Double-click a sticky, shape or text | Edit its text |
 | Alt (while dragging) | Disable snapping |
@@ -285,7 +299,7 @@ phone ──Wi-Fi──► your computer :5173 (Vite: the app)
 | Arrows (Shift = 10px) | Nudge |
 | ] / [ | Bring to front / send to back |
 | Ctrl+= / Ctrl+- / Ctrl+0 / Shift+1 | Zoom in / out / 100% / fit |
-| ? | Show keyboard shortcuts |
+| ? | Help: guide and keyboard shortcuts |
 | Alt+P | Present frames as slides |
 | → / Space, ←, Home / End, Esc | Presenting: next, previous, first / last, close slides grid or exit |
 
@@ -365,6 +379,9 @@ niro/
 - `src/components/ShapeOptions.tsx`: shapes flyout of the Rectangle tool; `ShapeStyle.tsx`: shape and border controls
 - `src/components/FramesPanel.tsx`: frames panel with thumbnails
 - `src/trees.ts`: mind maps and trees (children, roots, folded branches, the layout, copying, pure)
+- `src/arrange.ts`: groups, align and distribute (pure); `src/components/ArrangeMenu.tsx`: the align buttons
+- `src/components/ContextMenu.tsx`: right-click menu
+- `src/search.ts`: finding text on the board (pure); `src/components/SearchBar.tsx`: the search bar and outlines
 - `src/templates.ts`: built-in templates (a small builder plus each layout, pure)
 - `src/templateActions.ts`: adding a template to the board, My templates (save the selection, rename, delete)
 - `src/components/TemplatesDialog.tsx`: templates gallery with thumbnails
@@ -382,7 +399,7 @@ niro/
 - `src/cameraGlide.ts`: animated camera moves (`glideTo`, `glideToBox`)
 - `src/components/Canvas.tsx`: viewport, pointer gestures (pan, move, resize, marquee, create), wheel
 - `src/components/ItemView.tsx`: item rendering and inline text editor
-- `src/components/SelectionOverlay.tsx`, `ContextToolbar.tsx`, `Toolbar.tsx`, `ZoomControls.tsx`, `ShortcutsHelp.tsx`: UI chrome
+- `src/components/SelectionOverlay.tsx`, `ContextToolbar.tsx`, `Toolbar.tsx`, `ZoomControls.tsx`, `ShortcutsHelp.tsx` (help panel: guide + shortcuts; topics in `src/helpTopics.ts`): UI chrome
 - `src/components/TextOptions.tsx`: text options in the context toolbar
 - `src/components/ExportDialog.tsx`: export image dialog; `RegionPicker.tsx`: adjustable custom export area
 - `src/components/Presenter.tsx`: Present button, presentation mode and slides grid
@@ -435,6 +452,7 @@ niro/
 - [x] Templates gallery (diagrams, planning, meetings, strategy), My templates, flowchart shapes
 - [x] UML and database diagrams: class box, table, actor, UML and crow's-foot line ends, end labels, 4 templates
 - [x] Mind maps and org charts (Tab / Enter, automatic layout, folding), kanban columns
+- [x] Groups, align and distribute, right-click menu, search (Ctrl+F)
 - [ ] More diagram kits: sequence diagrams, tables
 - [ ] Boards dashboard with thumbnails
 - [ ] Typing together in one item (letter-by-letter merging)
