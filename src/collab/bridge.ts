@@ -51,6 +51,11 @@ const own = (origin: unknown) => origin === LOCAL || origin === FIX;
  *   adding slides at once), once nobody is dragging.
  * Call after the store holds the document's content. Returns a function that stops it.
  */
+/** Above 0 while changes from elsewhere (other tabs, people, undo) are being read into the store. */
+let remoteDepth = 0;
+/** Whether the store change being handled right now came from elsewhere (not this person's own action). */
+export const isApplyingRemote = () => remoteDepth > 0;
+
 export function bindBoard(bd: BoardDoc): () => void {
   let last = pick(useBoard.getState());
   let applying = false;
@@ -168,6 +173,7 @@ export function bindBoard(bd: BoardDoc): () => void {
     if (framesChanged) scheduleDeckFix();
     last = { items, order, connectors };
     applying = true;
+    remoteDepth++;
     try {
       useBoard.setState({
         items,
@@ -179,6 +185,7 @@ export function bindBoard(bd: BoardDoc): () => void {
       });
     } finally {
       applying = false;
+      remoteDepth--;
     }
   };
 

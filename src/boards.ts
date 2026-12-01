@@ -17,6 +17,9 @@ import {
 import { bindBoard } from './collab/bridge';
 import { bindTabSync } from './collab/tabSync';
 import { connectBoard, noConnection, uploadBoard, usePresence } from './collab/connection';
+import { bindShared } from './collab/sharedState';
+import { collectExport, contentToSvg } from './exportImage';
+import { measureText } from './exportActions';
 import { openAccountDialog, useAccount } from './account';
 import { ApiError, boardsApi, type ServerBoard } from './api';
 import { ensureOnServer, saveDataUrls } from './assets';
@@ -50,6 +53,8 @@ let kv: KV;
 const docKey = (id: string) => `ydoc:${id}`;
 const cameraKey = (id: string) => `camera:${id}`;
 const boardKey = (id: string) => `board:${id}`;
+/** A small SVG picture of the board (data URL) for the boards dashboard. */
+const thumbKey = (id: string) => `thumb:${id}`;
 const SAVE_DELAY = 300;
 const BOARD_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
@@ -117,7 +122,7 @@ const imageIds = (items: Record<string, Item> | undefined) =>
 
 /** Drop a board's data from this browser. */
 async function forget(id: string) {
-  for (const key of [docKey, cameraKey, boardKey]) await kv.del(key(id));
+  for (const key of [docKey, cameraKey, boardKey, thumbKey]) await kv.del(key(id));
 }
 
 /**
@@ -180,6 +185,8 @@ async function open(id: string, boards: BoardMeta[]) {
   if (linkedFrame) pendingFrame = linkedFrame;
   useBoard.getState().loadBoardData(data, id, boards);
   const unbind = bindBoard(bd);
+  // Board-wide settings and sessions (background, timer, voting, private mode).
+  const unbindShared = bindShared(bd);
   // Every change saves, also those from other tabs: whichever tab closes first,
   // nothing is lost (both tabs hold the same merged document).
   const onUpdate = () => {
@@ -202,11 +209,14 @@ async function open(id: string, boards: BoardMeta[]) {
       stopServer();
       stopTabs();
       unbind();
+      unbindShared();
       bd.doc.off('update', onUpdate);
       bd.doc.destroy();
     },
   };
   if (fresh) onUpdate();
+  // A picture for the boards dashboard, also for boards only opened (not edited) here.
+  saveThumbSoon(id);
   setHash(id);
   tryFocusFrame();
   await kv.set('current', id);
@@ -284,6 +294,52 @@ function scheduleSave() {
   }, SAVE_DELAY);
 }
 
+// ---------- thumbnails (boards dashboard) ----------
+
+const THUMB_W = 320;
+const THUMB_H = 200;
+/** Redraw a board's thumbnail at most this often while it is being edited. */
+const THUMB_EVERY = 8000;
+let thumbTimer: number | undefined;
+let thumbAt = 0;
+
+/** The open board as a small SVG picture (data URL), drawn from store data like an image export; null when empty. */
+function boardThumbnail(): string | null {
+  const s = useBoard.getState();
+  const first = collectExport({ kind: 'board' }, s.items, s.order, s.connectors, []);
+  if (!first) return null;
+  const k = Math.min(THUMB_W / first.bounds.w, THUMB_H / first.bounds.h, 1);
+  const content = collectExport({ kind: 'board' }, s.items, s.order, s.connectors, [], k) ?? first;
+  const svg = contentToSvg(content, s.items, { textMode: 'lines', measure: measureText, background: null, pxPerUnit: k });
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+/** Save the open board's thumbnail soon (not more than every few seconds). */
+let thumbFor: string | null = null;
+function saveThumbSoon(id: string) {
+  if (thumbTimer !== undefined && thumbFor === id) return;
+  window.clearTimeout(thumbTimer);
+  thumbFor = id;
+  const wait = Math.max(500, thumbAt + THUMB_EVERY - Date.now());
+  thumbTimer = window.setTimeout(() => {
+    thumbTimer = undefined;
+    thumbAt = Date.now();
+    if (current?.id !== id) return;
+    const pic = boardThumbnail();
+    void (pic ? kv.set(thumbKey(id), pic) : kv.del(thumbKey(id))).catch(() => {});
+  }, wait);
+}
+
+/** Saved thumbnails of these boards (data URLs by board id; boards never opened here have none). */
+export async function loadThumbs(ids: string[]): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
+  for (const id of ids) {
+    const pic = await kv.get<string>(thumbKey(id)).catch(() => undefined);
+    if (typeof pic === 'string') out[id] = pic;
+  }
+  return out;
+}
+
 /** Save what changed on the open board now: its document and/or your camera. */
 async function saveCurrent() {
   const cur = current;
@@ -298,6 +354,7 @@ async function saveCurrent() {
       await kv.set(docKey(cur.id), encodeBoardDoc(cur.bd, kv.kind === 'localstorage'));
       const boards = useBoard.getState().boards.map((b) => (b.id === cur.id ? { ...b, updatedAt: Date.now() } : b));
       await saveIndex(boards);
+      saveThumbSoon(cur.id);
     }
     if (saveCamera) await kv.set(cameraKey(cur.id), s.camera);
     warnedFull = false;

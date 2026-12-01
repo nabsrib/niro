@@ -8,6 +8,7 @@ import { toggleEmojiPicker, useEmojiPicker } from './EmojiPicker';
 import { askForLink } from '../links';
 import { toggleTemplates, useTemplatesDialog } from './TemplatesDialog';
 import { startMindMapHere } from '../hooks/useKeyboardShortcuts';
+import { toggleWorkshop, useWorkshopPanel } from './Workshop';
 
 export function Toolbar() {
   const tool = useBoard((s) => s.tool);
@@ -15,6 +16,7 @@ export function Toolbar() {
   const shapeKind = useBoard((s) => s.shapeKind);
   const emojiOpen = useEmojiPicker((s) => s.open);
   const templatesOpen = useTemplatesDialog((s) => s.open);
+  const workshopOpen = useWorkshopPanel((s) => s.open);
   const canUndo = useBoard((s) => s.canUndo);
   const canRedo = useBoard((s) => s.canRedo);
   const readOnly = useBoard((s) => s.readOnly);
@@ -61,6 +63,16 @@ export function Toolbar() {
           </button>
           <button className="icon-btn" title={tooltip('Link card', ['K'])} aria-label="Link card" onClick={askForLink}>
             <Icons.link />
+          </button>
+          <button
+            className={`icon-btn${workshopOpen ? ' icon-btn--active' : ''}`}
+            data-workshop-button
+            title="Workshop: timer, voting, private mode, reactions"
+            aria-label="Workshop tools"
+            aria-pressed={workshopOpen}
+            onClick={toggleWorkshop}
+          >
+            <Icons.workshop />
           </button>
           <button className="icon-btn" title={tooltip('Mind map', ['M'])} aria-label="Mind map" onClick={startMindMapHere}>
             <Icons.mindmap />

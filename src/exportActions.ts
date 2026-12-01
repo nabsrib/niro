@@ -3,6 +3,7 @@ import { commitActiveEdit } from './editing';
 import { collectExport, contentToSvg, type ExportArea, type Measure } from './exportImage';
 import type { Box } from './types';
 import { assetDataUrls } from './assets';
+import { useShared } from './collab/sharedState';
 
 /** Browser limits for canvas size; bigger PNG exports are scaled down to fit. */
 const MAX_SIDE = 16384;
@@ -150,7 +151,8 @@ export async function runExport(req: ExportRequest): Promise<void> {
   const svg = contentToSvg(content, s.items, {
     textMode: req.format === 'png' ? 'html' : 'lines',
     measure: measureText,
-    background: BACKGROUNDS[req.background],
+    // "Board" means this board's own color when it has one.
+    background: req.background === 'board' ? (useShared.getState().bg ?? BACKGROUNDS.board) : BACKGROUNDS[req.background],
     pxPerUnit,
     images,
   });

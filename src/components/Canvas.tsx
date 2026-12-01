@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { useBoard } from '../store';
+import { collect, useBoard } from '../store';
 import type { Box, Camera, Endpoint, Item, ItemType, Side, Vec } from '../types';
 import { isCreationTool } from '../types';
 import {
@@ -37,6 +37,9 @@ import { SHAPE_SIZES, SHAPE_START } from '../shapes';
 import { collapsedHidden, withTreeChildren } from '../trees';
 import { expandGroups, groupMembers, isWholeGroup } from '../arrange';
 import { openContextMenu } from './ContextMenu';
+import { useShared } from '../collab/sharedState';
+import { COPY_DRAG_TYPE, castVote, isOthersPrivate, isVotable, removeVote, votingOpen } from '../workshop';
+import { myIdentity } from '../identity';
 import { startComment } from './Comments';
 import { eraseStroke, makePathItem, simplify, smoothPath } from '../pen';
 import { ConnectorLayer } from './ConnectorLayer';
@@ -179,6 +182,7 @@ export function Canvas() {
   const lastItemPress = useRef<{ id: string; time: number } | null>(null);
   const editOnRelease = useRef<string | null>(null);
   const [marquee, setMarquee] = useState<Box | null>(null);
+  const shared = useShared(useShallow((s) => ({ bg: s.bg, grid: s.grid })));
   const [panning, setPanning] = useState(false);
   const [dropping, setDropping] = useState(false);
   // Live pen stroke (world points); a version counter re-renders the preview
@@ -273,6 +277,19 @@ export function Canvas() {
       return;
     }
     if (e.button !== 0) return;
+
+    // Dot voting: a click on an item that can get votes puts a vote on it (Shift+click takes one
+    // back) instead of selecting it; other items and the board work as usual.
+    const voting = useShared.getState().voting;
+    // Viewers vote too (their votes go through the server).
+    if (votingOpen(voting) && s.tool === 'select') {
+      const vid = attr(target, 'data-item-id');
+      if (vid && isVotable(s.items[vid], voting)) {
+        if (e.shiftKey || e.altKey) removeVote(vid);
+        else castVote(vid);
+        return;
+      }
+    }
 
     // Resize via a selection handle.
     const handle = attr(target, 'data-handle');
@@ -689,12 +706,14 @@ export function Canvas() {
       }
       case 'marquee': {
         const rect = normalizeRect(g.startWorld, world);
+        const me = myIdentity();
         setMarquee(rect);
         // Frames are big backdrops: only pick them when fully enclosed.
         const hits = s.order.filter((id) => {
           const it = s.items[id];
-          // Comment pins are picked by clicking them, not by the marquee; folded mind map nodes not at all.
-          if (!it || it.type === 'comment' || collapsedHidden(s.items).has(id)) return false;
+          // Comment pins are picked by clicking them, not by the marquee; folded mind map nodes and
+          // other people's private items not at all.
+          if (!it || it.type === 'comment' || collapsedHidden(s.items).has(id) || isOthersPrivate(it.privateBy, me)) return false;
           return isFrame(it) ? containsBox(rect, it) : intersects(it, rect);
         });
         for (const c of Object.values(s.connectors)) {
@@ -948,6 +967,8 @@ export function Canvas() {
     s.startEditing(id);
   };
 
+  const boardBg = shared.bg;
+  const grid = shared.grid ?? 'dots';
   // Dotted grid that scales with zoom; the step snaps by 5x to stay readable.
   let step = 20 * camera.z;
   while (step < 12) step *= 5;
@@ -970,6 +991,16 @@ export function Canvas() {
         ...(erasing ? ({ '--eraser-cursor': eraserCursor(eraserSize) } as CSSProperties) : {}),
         backgroundSize: `${step}px ${step}px`,
         backgroundPosition: `${camera.x}px ${camera.y}px`,
+        // The board's own look (niro menu → Board look), shared with everyone on it.
+        ...(boardBg ? { backgroundColor: boardBg } : {}),
+        ...(grid === 'none'
+          ? { backgroundImage: 'none' }
+          : grid === 'lines'
+            ? {
+                backgroundImage:
+                  'linear-gradient(to right, var(--dot) 1px, transparent 1px), linear-gradient(to bottom, var(--dot) 1px, transparent 1px)',
+              }
+            : {}),
       }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -979,6 +1010,12 @@ export function Canvas() {
       onDoubleClick={onDoubleClick}
       onContextMenu={(e) => e.preventDefault()}
       onDragOver={(e) => {
+        // A card dragged out of the voting box: drop a copy of that item here.
+        if (e.dataTransfer.types.includes(COPY_DRAG_TYPE)) {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'copy';
+          return;
+        }
         if (!e.dataTransfer.types.includes('Files')) return;
         e.preventDefault();
         e.dataTransfer.dropEffect = 'copy';
@@ -990,6 +1027,15 @@ export function Canvas() {
       }}
       onDrop={(e) => {
         setDropping(false);
+        const copyOf = e.dataTransfer.getData(COPY_DRAG_TYPE);
+        if (copyOf) {
+          e.preventDefault();
+          const s = useBoard.getState();
+          if (!s.items[copyOf] || s.readOnly) return;
+          // A copy of the item (and what belongs to it) centred where it was dropped, one undo step.
+          s.insertBoard(collect(s, [copyOf]), screenToWorld(local(e), s.camera));
+          return;
+        }
         const files = [...e.dataTransfer.files];
         if (!files.length) return;
         e.preventDefault();

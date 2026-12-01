@@ -29,6 +29,7 @@ import {
 import { dashArray } from '../connectors';
 import { zoomToRead } from '../cameraGlide';
 import { nodeSide, treeChildren, treeDescendants } from '../trees';
+import { useMyIdentity } from '../identity';
 
 /** CSS border style for each border pattern. */
 const CSS_DASH = { solid: 'solid', dashed: 'dashed', dotted: 'dotted' } as const;
@@ -42,6 +43,7 @@ export const ItemView = memo(function ItemView({ id, clip }: { id: string; clip?
   // Mind map nodes: how many children (for the fold button).
   const kidCount = useBoard((s) => (s.items[id]?.tree ? (treeChildren(s.items).get(id)?.length ?? 0) : 0));
   const readOnly = useBoard((s) => s.readOnly);
+  const me = useMyIdentity();
   const ref = useRef<HTMLDivElement>(null);
   const type = item?.type;
 
@@ -171,6 +173,19 @@ export const ItemView = memo(function ItemView({ id, clip }: { id: string; clip?
         }}
       >
         {item.text}
+      </div>
+    );
+  }
+
+  // Someone else's item made in private mode: a covered card until private mode ends (clicks pass through).
+  if (item.privateBy && item.privateBy !== me) {
+    return (
+      <div
+        className="item item--private"
+        style={{ transform: `translate(${item.x}px, ${item.y}px)`, clipPath: clip, width: item.w, height: item.h }}
+        title="Private until private mode ends"
+      >
+        <span>🔒</span>
       </div>
     );
   }

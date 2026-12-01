@@ -17,6 +17,9 @@ import { ExportDialog } from './components/ExportDialog';
 import { TemplatesDialog } from './components/TemplatesDialog';
 import { ContextMenu } from './components/ContextMenu';
 import { SearchBar } from './components/SearchBar';
+import { FloatingReactions, VoteSetupDialog, WorkshopPanel, WorkshopStatus } from './components/Workshop';
+import { Minimap } from './components/Minimap';
+import { BoardsDashboard } from './components/BoardsDashboard';
 import { useBoard } from './store';
 import { ShortcutsHelp } from './components/ShortcutsHelp';
 import { Toolbar } from './components/Toolbar';
@@ -45,6 +48,7 @@ export default function App() {
           <FrameOptions />
           <ShapeOptions />
           <EmojiPicker />
+          <WorkshopPanel />
           <FramesPanel />
           <div className="top-right">
             <PeopleBar />
@@ -52,6 +56,7 @@ export default function App() {
             <AccountButton />
           </div>
           <div className="corner-controls">
+            <Minimap />
             <ZoomControls />
             <ShortcutsHelp />
           </div>
@@ -65,6 +70,10 @@ export default function App() {
       {!presenting && <TemplatesDialog />}
       {!presenting && <ContextMenu />}
       {!presenting && <SearchBar />}
+      {!presenting && <BoardsDashboard />}
+      <WorkshopStatus />
+      {!presenting && <VoteSetupDialog />}
+      <FloatingReactions />
       <AccountDialog />
       <ShareDialog />
       <Notice />

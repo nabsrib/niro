@@ -362,6 +362,10 @@ function svgText(box: Box, text: string, look: TextLook, measure: Measure, lineH
 // ---------- items and connectors ----------
 
 function renderItem(it: Item, opts: SvgOptions, cropped: boolean, idx: number): string {
+  // Made in private mode: exported as a covered card until private mode ends.
+  if (it.privateBy) {
+    return `<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" rx="8" fill="#e9e9ee" stroke="#c4c4cc" stroke-dasharray="6 4"/>`;
+  }
   const { textMode, measure, pxPerUnit } = opts;
   // Lines never get thinner than one image pixel, even when a big board is shrunk.
   const line = (w: number) => Math.max(w, 1 / pxPerUnit);

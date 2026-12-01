@@ -127,6 +127,11 @@ export interface Item extends Box {
   thread?: CommentMessage[];
   /** Comment pins only: marked resolved (shown faded). */
   resolved?: boolean;
+  /**
+   * Made in private mode (workshop.ts): hidden from everyone but its author (this
+   * identity) until private mode is ended. Not a security boundary.
+   */
+  privateBy?: string;
   /** Group id (arrange.ts): items sharing one are selected and moved together; absent = not grouped. */
   group?: string;
   /** Mind map / tree node (trees.ts); absent = not part of a tree. */

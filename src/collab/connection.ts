@@ -58,6 +58,8 @@ export interface PresenceState {
   lead: number | null;
   /** Whom they follow (that person's awareness id), or null. */
   follows: number | null;
+  /** Their last reaction (an emoji) and when they sent it (their clock); everyone shows it floating up. */
+  reaction: { e: string; at: number } | null;
 }
 
 /** Someone else on the board. `seen`: when their cursor last moved (local clock). */
@@ -203,11 +205,13 @@ export function connectBoard(boardId: string, bd: BoardDoc): () => void {
     busy: false,
     lead: null,
     follows: null,
+    reaction: null,
   };
   awareness.setLocalState(mine);
 
   const seen = new Map<number, { key: string; at: number }>();
   const leadSeen = new Map<number, number>();
+  const reactionSeen = new Map<number, number>();
   const onChange = () => {
     const now = Date.now();
     const peers: Peer[] = [];
@@ -231,11 +235,22 @@ export function connectBoard(boardId: string, bd: BoardDoc): () => void {
         busy: !!st.busy,
         lead: st.lead ?? null,
         follows: st.follows ?? null,
+        reaction: st.reaction ?? null,
         seen: at,
       });
     });
     usePresence.setState({ peers });
     const { showNotice } = useBoard.getState();
+
+    // A new reaction from someone: show it floating up.
+    for (const p of peers) {
+      if (!p.reaction) continue;
+      if (reactionSeen.get(p.id) === p.reaction.at) continue;
+      const first = !reactionSeen.has(p.id);
+      reactionSeen.set(p.id, p.reaction.at);
+      // Joining a board doesn't replay old reactions.
+      if (!first || Date.now() - p.reaction.at < 3000) showReaction(p.reaction.e, p.user.name, p.user.color);
+    }
 
     // Someone just brought everyone to them: follow (unless this person leads too).
     for (const p of peers) {
@@ -362,6 +377,33 @@ function flush() {
   lastSent = Date.now();
   active.setLocalState({ ...(active.getLocalState() ?? {}), ...Object.fromEntries(pending) });
   pending.clear();
+}
+
+/** A reaction floating up the screen (yours or someone else's). */
+export interface FloatingReaction {
+  key: number;
+  emoji: string;
+  name: string;
+  color: string;
+  /** Where across the screen it rises (0..1). */
+  x: number;
+}
+
+/** Reactions on their way up (each removed after its animation). */
+export const useReactions = create<{ list: FloatingReaction[] }>(() => ({ list: [] }));
+let reactionKey = 0;
+
+function showReaction(emoji: string, name: string, color: string) {
+  const r: FloatingReaction = { key: ++reactionKey, emoji, name, color, x: 0.55 + Math.random() * 0.35 };
+  useReactions.setState((s) => ({ list: [...s.list.slice(-30), r] }));
+  window.setTimeout(() => useReactions.setState((s) => ({ list: s.list.filter((x) => x !== r) })), 2600);
+}
+
+/** Send a reaction: it floats up on everyone's screen on this board (and on yours). */
+export function sendReaction(emoji: string) {
+  const me = usePresence.getState().me;
+  showReaction(emoji, 'You', me.color);
+  publish('reaction', { e: emoji, at: Date.now() });
 }
 
 /** Share this person's cursor (world coordinates), or null when it leaves the board. */

@@ -9,6 +9,9 @@ import { askForLink } from '../links';
 import { toggleEmojiPicker } from './EmojiPicker';
 import { toggleTemplates } from './TemplatesDialog';
 import { openSearch } from './SearchBar';
+import { toggleWorkshop } from './Workshop';
+import { openDashboard } from './BoardsDashboard';
+import { exportPdf } from '../pdfExport';
 
 type Tab = 'guide' | 'shortcuts';
 
@@ -50,6 +53,12 @@ function runAction(action: HelpAction) {
       return s.startPresenting();
     case 'export':
       return s.openExport();
+    case 'workshop':
+      return toggleWorkshop();
+    case 'dashboard':
+      return openDashboard();
+    case 'pdf':
+      return void exportPdf();
   }
 }
 

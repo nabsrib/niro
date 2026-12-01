@@ -23,6 +23,7 @@ import type { Gap, Guide } from './snapping';
 import { prepareForInsert, type BoardContent } from './boardFile';
 import { ERASER_DEFAULT, HIGHLIGHTER_COLORS, HIGHLIGHTER_WIDTHS, PEN_COLORS, PEN_WIDTHS } from './pen';
 import { borderWidth, compartmentLayout, isCompartmentShape, shapeOf } from './shapes';
+import { myIdentity } from './identity';
 import { alignDeltas, arrangeUnits, distributeDeltas, expandGroups, remapGroups, type AlignHow } from './arrange';
 import {
   BRANCH_COLORS,
@@ -925,7 +926,13 @@ export const useBoard = create<BoardState>()((set, get) => ({
     set((s) => ({
       // Comment pins and folded-away mind map nodes aren't part of a selection.
       selected: [
-        ...s.order.filter((id) => s.items[id]?.type !== 'comment' && !collapsedHidden(s.items).has(id)),
+        ...s.order.filter(
+          (id) =>
+            s.items[id]?.type !== 'comment' &&
+            !collapsedHidden(s.items).has(id) &&
+            // Someone else's private item (private mode) can't be picked up.
+            !(s.items[id]?.privateBy && s.items[id].privateBy !== myIdentity()),
+        ),
         ...Object.keys(s.connectors),
       ],
       editingId: null,

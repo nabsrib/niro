@@ -19,7 +19,10 @@ export type HelpAction =
   | 'mindmap'
   | 'search'
   | 'present'
-  | 'export';
+  | 'export'
+  | 'workshop'
+  | 'dashboard'
+  | 'pdf';
 
 export interface HelpTopic {
   id: string;
@@ -42,7 +45,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     steps: [
       'Scroll, right-drag, Space + drag or the Hand tool (H) to pan.',
       'Ctrl + scroll or pinch to zoom; Shift+1 fits everything on screen.',
-      'The zoom controls sit in the bottom-right corner.',
+      'The zoom controls sit in the bottom-right corner; the map button next to them shows a minimap: the whole board in small, click or drag on it to jump there.',
     ],
   },
   {
@@ -212,6 +215,23 @@ export const HELP_TOPICS: HelpTopic[] = [
     tryIt: { label: 'Search the board', action: 'search' },
   },
   {
+    id: 'workshop',
+    icon: '⏱️',
+    title: 'Workshops: timer, voting, private mode, reactions',
+    what: 'Run meetings, retros and brainstorms with everyone on the board.',
+    steps: [
+      'The workshop button on the toolbar (the stopwatch) opens the tools. Whoever starts a timer, a vote or private mode runs it: only they (or the board owner) can change or end it; everyone else sees it and takes part.',
+      'Timer: pick 1–15 minutes or type your own; everyone sees the countdown at the top. The person running it can pause, add a minute or stop; anyone can mute the end chime for themselves (bell).',
+      'Voting: "Set up a vote…" asks for the question, what to vote on (sticky notes, everything, or only the items / frames you selected), votes per person, whether one item may get several of your votes, a time limit and who sees the results first.',
+      'Taking part: a notice says a vote started; the items you can vote on get a dashed outline. Click to vote, Shift+click to take a vote back. You only see your own votes until it ends. Viewers (view-only members) can vote too.',
+      'Voting box (right side): every idea in the vote as a card. + and − add or take back your votes, clicking a card shows it on the board, dragging a card onto the board drops a copy, and the blank field at the bottom adds a new idea as a sticky note.',
+      'Results: when time runs out (or the facilitator ends it), badges show the totals and a ranked list appears; click a row to go there. With "Me first", the facilitator shares the results when ready.',
+      'Private mode: while it is on, what anyone adds is covered for the others; "Reveal everything" shows it all at once.',
+      'Reactions: click an emoji and it floats up on everyone\'s screen with your name.',
+    ],
+    tryIt: { label: 'Open the workshop tools', action: 'workshop' },
+  },
+  {
     id: 'comments',
     icon: '💬',
     title: 'Comments',
@@ -245,8 +265,11 @@ export const HELP_TOPICS: HelpTopic[] = [
       'The niro menu (top left) makes, renames, duplicates and deletes boards. Everything saves by itself.',
       'Export image saves a PNG or SVG of the board, the view, the selection, a frame or an area you pick.',
       'Ctrl+S saves the board as a JSON file; Ctrl+O opens one (pictures included).',
+      'Export PDF (niro menu) makes one page per frame, in presentation order (or one page of the whole board).',
+      'All boards (niro menu) shows every board as a picture card: find, open, rename, duplicate or delete them.',
+      'Board look (niro menu) changes the board color and the grid (dots, grid lines or none) for everyone on it.',
     ],
-    tryIt: { label: 'Export an image', action: 'export' },
+    tryIt: { label: 'See all boards', action: 'dashboard' },
   },
   {
     id: 'together',

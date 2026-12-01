@@ -189,9 +189,10 @@ function sanitizeItem(raw: unknown): Item | null {
         ...(rawTree.collapsed === true ? { collapsed: true } : {}),
       }
     : undefined;
-  const extras: Pick<Item, 'locked' | 'clip' | 'hiddenBy' | 'url' | 'thread' | 'resolved' | 'tree' | 'stack' | 'group'> = {
+  const extras: Pick<Item, 'locked' | 'clip' | 'hiddenBy' | 'url' | 'thread' | 'resolved' | 'tree' | 'stack' | 'group' | 'privateBy'> = {
     ...(raw.locked === true ? { locked: true } : {}),
     ...(typeof raw.group === 'string' && raw.group ? { group: raw.group.slice(0, 64) } : {}),
+    ...(typeof raw.privateBy === 'string' && raw.privateBy ? { privateBy: raw.privateBy.slice(0, 100) } : {}),
     ...(tree ? { tree } : {}),
     ...(type === 'frame' && raw.stack === true ? { stack: true } : {}),
     ...(type === 'frame' && raw.clip === true ? { clip: true } : {}),

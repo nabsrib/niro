@@ -24,7 +24,14 @@ function textOf(it: Item): string {
  * folded mind map branch are skipped (they aren't on the board to show).
  * Pure: works on store data, so it finds things off screen too.
  */
-export function searchBoard(query: string, items: Record<string, Item>, order: string[], connectors: Record<string, Connector>): SearchHit[] {
+export function searchBoard(
+  query: string,
+  items: Record<string, Item>,
+  order: string[],
+  connectors: Record<string, Connector>,
+  /** This person's identity: someone else's private items (private mode) are skipped. */
+  me?: string,
+): SearchHit[] {
   const q = query.trim().toLowerCase();
   if (!q) return [];
   const hidden = collapsedHidden(items);
@@ -32,6 +39,7 @@ export function searchBoard(query: string, items: Record<string, Item>, order: s
   for (const id of order) {
     const it = items[id];
     if (!it || hidden.has(id) || it.type === 'path' || it.type === 'image') continue;
+    if (it.privateBy && it.privateBy !== me) continue;
     if (!textOf(it).toLowerCase().includes(q)) continue;
     hits.push(it.type === 'frame' ? { id, box: it, title: it.text } : { id, box: it });
   }

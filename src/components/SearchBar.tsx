@@ -4,6 +4,7 @@ import { useBoard } from '../store';
 import { searchBoard, type SearchHit } from '../search';
 import { glideToBox } from '../cameraGlide';
 import { Icons } from './Icons';
+import { myIdentity } from '../identity';
 
 /** The search bar: open or not, what is typed, and which hit is shown. */
 export const useSearch = create<{ open: boolean; query: string; index: number; focus: number }>(() => ({
@@ -42,7 +43,7 @@ function Bar() {
   const connectors = useBoard((s) => s.connectors);
   const camera = useBoard((s) => s.camera);
   const input = useRef<HTMLInputElement>(null);
-  const hits = useMemo(() => searchBoard(query, items, order, connectors), [query, items, order, connectors]);
+  const hits = useMemo(() => searchBoard(query, items, order, connectors, myIdentity()), [query, items, order, connectors]);
   const current = hits.length ? Math.min(index, hits.length - 1) : -1;
 
   useEffect(() => {
@@ -72,7 +73,8 @@ function Bar() {
   useEffect(() => {
     if (!query.trim()) return;
     const t = window.setTimeout(() => {
-      const first = searchBoard(query, useBoard.getState().items, useBoard.getState().order, useBoard.getState().connectors)[0];
+      const st = useBoard.getState();
+      const first = searchBoard(query, st.items, st.order, st.connectors, myIdentity())[0];
       useSearch.setState({ index: 0 });
       show(first);
     }, TYPE_DELAY);

@@ -118,7 +118,18 @@ no account needed), and a small optional server adds what makes a whiteboard a t
 - **Snapping**: edges and centers line up with nearby items (pink guides), and moving snaps to equal spacing
   with gap markers. Hold Alt to move freely.
 - **Undo / redo**: 200 steps; undo only reverts your own changes, never someone else's.
-- **Zoom controls** and fit to content.
+- **Zoom controls** and fit to content; a **minimap** (button next to them) shows the whole board in small:
+  click or drag on it to jump there.
+- **Workshop tools** (stopwatch button on the toolbar), shared with everyone on the board. Whoever starts a
+  timer, a vote or private mode runs it (they or the board owner change or end it; the rest take part):
+  **timer** (1–15 minutes or your own, pause, +1 min, stop; a chime at zero that each person can mute);
+  **dot voting** like Miro's (a question; vote on sticky notes, everything, or only the selected items / frames;
+  votes per person; one or several per item; a time limit that ends it by itself; results for everyone or the
+  facilitator first). Everyone gets a notice, votable items are outlined, votes stay hidden until the end, then
+  badges and a ranked list show the results. A **voting box** lists every idea as a card (+ / − votes, click to
+  go there, drag onto the board for a copy, add a new idea in the blank field). **Viewers can vote too** (their
+  votes go through the server); **private mode** (what anyone adds stays covered for the others
+  until "Reveal everything") and **reactions** (emoji that float up on everyone's screen).
 - **Help** (the **?** button in the bottom-right corner, the `?` key, or the right-click menu): a **Guide** with
   a topic for every part of the board (what it is for, how to use it step by step, and a "Try it" button), with a
   topic finder; and **Shortcuts**, every keyboard shortcut (shows Cmd / Option on a Mac).
@@ -172,6 +183,10 @@ no account needed), and a small optional server adds what makes a whiteboard a t
 
 ### Boards, saving and files
 
+- **All boards**: a dashboard with a picture of every board (niro menu → All boards): find, sort, open,
+  rename, duplicate or delete. Pictures are saved as boards are edited in this browser.
+- **Board look** (niro menu): the board's color and grid (dots, grid lines or none), for everyone on it.
+- **Export PDF** (niro menu): one page per frame in presentation order, or the whole board on one page.
 - **Multiple boards** from the top-left menu: new, rename, duplicate, delete; the URL (`#board=…`) keeps the
   same board open.
 - **Auto-save** to IndexedDB (localStorage when blocked), with a notice if storage is full.
@@ -382,6 +397,10 @@ niro/
 - `src/arrange.ts`: groups, align and distribute (pure); `src/components/ArrangeMenu.tsx`: the align buttons
 - `src/components/ContextMenu.tsx`: right-click menu
 - `src/search.ts`: finding text on the board (pure); `src/components/SearchBar.tsx`: the search bar and outlines
+- `src/collab/sharedState.ts`: board-wide shared settings and sessions in the Yjs document (color, grid, timer, voting, private mode)
+- `src/workshop.ts`, `src/components/Workshop.tsx`: timer, dot voting, private mode, reactions (panel, status pills, vote badges, results)
+- `src/components/Minimap.tsx`: minimap; `src/components/BoardsDashboard.tsx`: all boards with pictures
+- `src/pdfExport.ts`: PDF export (a page per frame, written without a library)
 - `src/templates.ts`: built-in templates (a small builder plus each layout, pure)
 - `src/templateActions.ts`: adding a template to the board, My templates (save the selection, rename, delete)
 - `src/components/TemplatesDialog.tsx`: templates gallery with thumbnails
@@ -453,6 +472,8 @@ niro/
 - [x] UML and database diagrams: class box, table, actor, UML and crow's-foot line ends, end labels, 4 templates
 - [x] Mind maps and org charts (Tab / Enter, automatic layout, folding), kanban columns
 - [x] Groups, align and distribute, right-click menu, search (Ctrl+F)
+- [x] Workshop tools (timer, voting, private mode, reactions), boards dashboard, board look, PDF export, minimap
+- [ ] Content items: embeds, task cards, code block, link previews; tags, bulk-add stickies, @mentions
 - [ ] More diagram kits: sequence diagrams, tables
 - [ ] Boards dashboard with thumbnails
 - [ ] Typing together in one item (letter-by-letter merging)

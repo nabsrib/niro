@@ -229,6 +229,18 @@ export const Icons = {
       <path d="M16 16l5 5" />
     </Svg>
   ),
+  workshop: () => (
+    <Svg>
+      <circle cx="12" cy="13" r="7.5" />
+      <path d="M12 9v4l2.5 2M9.5 2.5h5M12 2.5v3" />
+    </Svg>
+  ),
+  minimap: () => (
+    <Svg>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <rect x="11" y="9" width="6" height="5" rx="1" />
+    </Svg>
+  ),
   mindmap: () => (
     <Svg>
       <rect x="8.5" y="9.5" width="7" height="5" rx="2" />

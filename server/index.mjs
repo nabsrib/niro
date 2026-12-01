@@ -120,6 +120,48 @@ async function handleApi(request, response, path, route) {
   }
 }
 
+/**
+ * POST /api/votes/<board id> { ids: [item ids] }: set your own votes in a dot vote. Everyone with any access
+ * may vote, viewers too (their live connection is read-only, so their page sends votes here instead). The
+ * server writes only the key `vote:<your account id>` in the board's shared map, and only while a vote is
+ * open and within its limits (votes per person, per item, items that exist).
+ */
+async function saveVotes(method, id, body, user) {
+  if (method !== 'POST') throw new HttpError(405, 'Method not allowed.');
+  if (!safeId(id)) throw new HttpError(400, 'Unknown board.');
+  const { role } = boards.access(id, user);
+  if (!role) throw new HttpError(403, 'No access to this board.');
+  const ids = body?.ids;
+  if (!Array.isArray(ids) || ids.length > 100 || !ids.every((x) => typeof x === 'string' && x.length <= 64)) {
+    throw new HttpError(400, 'Votes must be a list of item ids.');
+  }
+  const conn = await server.hocuspocus.openDirectConnection(id, { userId: user.id, role });
+  let refusal = null;
+  try {
+    await conn.transact((doc) => {
+      const shared = doc.getMap('shared');
+      const v = shared.get('voting');
+      // A little slack after the time limit, for votes sent in the last moment.
+      if (!v || typeof v !== 'object' || !v.open || (typeof v.endsAt === 'number' && Date.now() > v.endsAt + 5000)) {
+        refusal = 'No vote is open on this board.';
+        return;
+      }
+      const items = doc.getMap('items');
+      const counts = new Map();
+      for (const x of ids) counts.set(x, (counts.get(x) ?? 0) + 1);
+      if (ids.length > v.perPerson) refusal = `Only ${v.perPerson} votes each.`;
+      else if ([...counts.values()].some((n) => n > (v.perItem ?? 1))) refusal = 'Too many votes on one item.';
+      else if (ids.some((x) => !items.has(x))) refusal = 'That item is gone.';
+      else if (v.scope === 'selection' && Array.isArray(v.ids) && ids.some((x) => !v.ids.includes(x))) refusal = 'That item is not part of this vote.';
+      if (!refusal) shared.set(`vote:${user.id}`, ids);
+    });
+  } finally {
+    await conn.disconnect();
+  }
+  if (refusal) throw new HttpError(409, refusal);
+  return [200, { ok: true }];
+}
+
 const server = new Server({
   port: PORT,
 
@@ -146,6 +188,10 @@ const server = new Server({
         const title = await linkTitle(target).catch(() => null);
         return [200, { title }];
       });
+      throw null;
+    }
+    if (path.startsWith('/api/votes/')) {
+      await handleApi(request, response, path, (method, parts, body, user) => saveVotes(method, parts[0], body, user));
       throw null;
     }
     if (path.startsWith('/api/assets/')) {

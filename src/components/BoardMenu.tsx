@@ -13,6 +13,9 @@ import {
 import { useAccount } from '../account';
 import { toggleFramesPanel, useFramesPanel } from './FramesPanel';
 import { toggleTemplates } from './TemplatesDialog';
+import { setShared, useShared } from '../collab/sharedState';
+import { exportPdf } from '../pdfExport';
+import { openDashboard } from './BoardsDashboard';
 import { Icons } from './Icons';
 import { useBoard } from '../store';
 import { comboText } from '../shortcuts';
@@ -121,6 +124,10 @@ export function BoardMenu() {
       {open && (
         <div className="menu" role="menu">
           <div className="menu__section">Boards</div>
+          <button role="menuitem" className="menu__item" onClick={run(openDashboard)}>
+            <Icons.grid />
+            <span>All boards (with pictures)…</span>
+          </button>
           <div className="board-list">
             {sorted.map((b) => (
               <div key={b.id} className={`board-row${b.id === boardId ? ' board-row--current' : ''}`}>
@@ -223,10 +230,51 @@ export function BoardMenu() {
             <span>Present frames as slides</span>
             <kbd>{comboText(['Alt', 'P'])}</kbd>
           </button>
+          <button role="menuitem" className="menu__item" onClick={run(() => void exportPdf())}>
+            <Icons.download />
+            <span>Export PDF (a page per frame)</span>
+          </button>
+          {!readOnly && <BoardLook />}
           <div className="menu__hint">Tip: drop a .json file on the canvas to add it there.</div>
         </div>
       )}
     </div>
+  );
+}
+
+/** Board colors offered in Board look (the first is the default canvas grey). */
+const BOARD_COLORS = ['#F2F2F2', '#FFFFFF', '#FFF8E7', '#EAF4FF', '#EEF8E8', '#F5EEFF', '#2B2D33', '#1E2A3A'];
+
+/** Board look: the canvas color and grid, shared with everyone on the board (not an undo step). */
+function BoardLook() {
+  const bg = useShared((s) => s.bg) ?? BOARD_COLORS[0];
+  const grid = useShared((s) => s.grid) ?? 'dots';
+  return (
+    <>
+      <div className="menu__divider" />
+      <div className="menu__section">Board look</div>
+      <div className="board-look">
+        <div className="swatches">
+          {BOARD_COLORS.map((c) => (
+            <button
+              key={c}
+              className={`swatch${bg.toLowerCase() === c.toLowerCase() ? ' swatch--active' : ''}`}
+              style={{ background: c }}
+              title={c === BOARD_COLORS[0] ? 'Default' : c}
+              aria-label={`Board color ${c}`}
+              onClick={() => setShared({ bg: c === BOARD_COLORS[0] ? undefined : c })}
+            />
+          ))}
+        </div>
+        <div className="segmented">
+          {(['dots', 'lines', 'none'] as const).map((g) => (
+            <button key={g} className={grid === g ? 'is-active' : ''} aria-pressed={grid === g} onClick={() => setShared({ grid: g === 'dots' ? undefined : g })}>
+              {g === 'dots' ? 'Dots' : g === 'lines' ? 'Grid' : 'None'}
+            </button>
+          ))}
+        </div>
+      </div>
+    </>
   );
 }
 
