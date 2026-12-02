@@ -16,6 +16,7 @@ export function DeckControls() {
   const selected = useBoard((s) => s.selected);
   const drop = useBoard((s) => s.deckDrop);
   const treeDrop = useBoard((s) => (s.treeDrop ? s.items[s.treeDrop] : undefined));
+  const stackDrop = useBoard((s) => s.stackDrop);
   const interacting = useBoard((s) => s.interacting);
   const decks = useMemo(() => order.map((id) => items[id]).filter(isDeck), [items, order]);
 
@@ -30,6 +31,17 @@ export function DeckControls() {
             top: treeDrop.y * camera.z + camera.y - 4,
             width: treeDrop.w * camera.z + 8,
             height: treeDrop.h * camera.z + 8,
+          }}
+        />
+      )}
+      {/* Where a dragged card will land in a kanban column. */}
+      {stackDrop && (
+        <div
+          className="deck-drop stack-drop"
+          style={{
+            left: stackDrop.x1 * camera.z + camera.x,
+            top: stackDrop.y * camera.z + camera.y,
+            width: (stackDrop.x2 - stackDrop.x1) * camera.z,
           }}
         />
       )}

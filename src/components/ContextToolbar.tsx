@@ -40,6 +40,7 @@ import { isCompartmentShape, shapeOf } from '../shapes';
 import { treeLayoutOf, treeRootOf } from '../trees';
 import { isWholeGroup } from '../arrange';
 import { ArrangeButtons } from './ArrangeMenu';
+import { CodeLang, EmbedSwitch, TagMenu, TaskFields } from './ItemExtras';
 
 type ScreenBox = { left: number; top: number; width: number; height: number };
 
@@ -97,10 +98,12 @@ export function ContextToolbar({ box, ids, editing = false }: { box: ScreenBox; 
   const labelColor = labeled[0]?.labelColor ?? LABEL_DEFAULTS.color;
   const [colorsOpen, setColorsOpen] = useState(false);
   const [alignOpen, setAlignOpen] = useState(false);
+  const [tagsOpen, setTagsOpen] = useState(false);
   const selectionKey = ids.join(',');
   useEffect(() => {
     setColorsOpen(false);
     setAlignOpen(false);
+    setTagsOpen(false);
   }, [selectionKey]);
   // The selection is exactly one group: offer Ungroup instead of Group.
   const order = useBoard((st) => st.order);
@@ -479,6 +482,37 @@ export function ContextToolbar({ box, ids, editing = false }: { box: ScreenBox; 
           <ShapeStyle items={selItems} />
           <div className="divider" />
         </>
+      )}
+      {ids.length === 1 && first?.type === 'task' && (
+        <>
+          <TaskFields item={first} />
+          <div className="divider" />
+        </>
+      )}
+      {ids.length === 1 && first?.type === 'code' && (
+        <>
+          <CodeLang item={first} />
+          <div className="divider" />
+        </>
+      )}
+      {ids.length === 1 && first?.type === 'link' && <EmbedSwitch item={first} />}
+      {selItems.some((it) => it.type !== 'frame' && it.type !== 'comment') && (
+        <div className="text-color">
+          <button
+            className={`icon-btn${tagsOpen ? ' icon-btn--active' : ''}`}
+            title="Tags"
+            aria-label="Tags"
+            aria-expanded={tagsOpen}
+            onClick={() => setTagsOpen((o) => !o)}
+          >
+            <Icons.tag />
+          </button>
+          {tagsOpen && (
+            <div className="text-color__menu arrange-pop">
+              <TagMenu ids={ids} />
+            </div>
+          )}
+        </div>
       )}
       {treeNode && (
         <>

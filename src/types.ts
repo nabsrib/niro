@@ -7,7 +7,23 @@ export type Box = { x: number; y: number; w: number; h: number };
  */
 export type Camera = { x: number; y: number; z: number };
 
-export type ItemType = 'sticky' | 'rect' | 'ellipse' | 'text' | 'frame' | 'path' | 'image' | 'emoji' | 'link' | 'comment';
+export type ItemType =
+  | 'sticky'
+  | 'rect'
+  | 'ellipse'
+  | 'text'
+  | 'frame'
+  | 'path'
+  | 'image'
+  | 'emoji'
+  | 'link'
+  | 'comment'
+  | 'task'
+  | 'code';
+
+/** A task card's state. */
+export type TaskStatus = 'todo' | 'doing' | 'done';
+export const TASK_STATUSES: TaskStatus[] = ['todo', 'doing', 'done'];
 
 /** One message in a comment thread. */
 export interface CommentMessage {
@@ -18,6 +34,8 @@ export interface CommentMessage {
   text: string;
   /** When it was written (ms since 1970). */
   at: number;
+  /** Names it @mentions (mentions.ts); each of them gets a notice. */
+  mentions?: string[];
 }
 
 /** Shapes a rectangle item can take (shapes.ts). */
@@ -123,6 +141,20 @@ export interface Item extends Box {
   hiddenBy?: string;
   /** Link cards only: the web address. */
   url?: string;
+  /** Link cards only: the page's picture (https address) and short description, from the niro server. */
+  preview?: { image?: string; description?: string };
+  /** Link cards only: shown as the page itself (video, design, document) instead of a card (links.ts `embedUrl`). */
+  embed?: boolean;
+  /** Task cards only: where the task stands. */
+  status?: TaskStatus;
+  /** Task cards only: due date (YYYY-MM-DD). */
+  due?: string;
+  /** Task cards only: who does it (a name). */
+  assignee?: string;
+  /** Code blocks only: the language, for colors (codeHighlight.ts). */
+  lang?: string;
+  /** Tags on the item (short words); the search bar can filter the board by them. */
+  tags?: string[];
   /** Comment pins only: the messages, oldest first. */
   thread?: CommentMessage[];
   /** Comment pins only: marked resolved (shown faded). */
@@ -287,7 +319,7 @@ export type Tool = 'select' | 'hand' | 'connector' | 'pen' | 'comment' | Creatio
 
 export type CreationTool = Exclude<ItemType, 'path' | 'image' | 'emoji' | 'link' | 'comment'>;
 
-export const CREATION_TOOLS: CreationTool[] = ['sticky', 'text', 'rect', 'ellipse', 'frame'];
+export const CREATION_TOOLS: CreationTool[] = ['sticky', 'text', 'rect', 'ellipse', 'frame', 'task', 'code'];
 
 export function isCreationTool(tool: Tool): tool is CreationTool {
   return (CREATION_TOOLS as string[]).includes(tool);

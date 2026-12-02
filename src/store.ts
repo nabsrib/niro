@@ -111,6 +111,9 @@ export interface BoardState {
   deckDrop: { deckId: string; index: number; line: { x: number; y1: number; y2: number } } | null;
   /** While a mind map node is dragged over another node: that node (dropping moves the branch under it). */
   treeDrop: string | null;
+  /** While a card is dragged over a kanban column: the line where it would land (world units). */
+  stackDrop: { y: number; x1: number; x2: number } | null;
+  setStackDrop(drop: BoardState['stackDrop']): void;
   /** Every board, for the boards menu; the open one is `boardId`. Content is saved by boards.ts. */
   boards: BoardMeta[];
   boardId: string | null;
@@ -333,6 +336,7 @@ export const useBoard = create<BoardState>()((set, get) => ({
   shapeKind: 'rect',
   deckDrop: null,
   treeDrop: null,
+  stackDrop: null,
   boards: [],
   boardId: null,
   exportDialog: null,
@@ -760,6 +764,11 @@ export const useBoard = create<BoardState>()((set, get) => ({
   },
   setTreeDrop: (treeDrop) => {
     if (treeDrop !== get().treeDrop) set({ treeDrop });
+  },
+  setStackDrop: (stackDrop) => {
+    const cur = get().stackDrop;
+    if (stackDrop?.y === cur?.y && stackDrop?.x1 === cur?.x1) return;
+    set({ stackDrop });
   },
   goToSlide: (index) => {
     const s = get();

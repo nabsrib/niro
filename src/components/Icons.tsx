@@ -229,6 +229,23 @@ export const Icons = {
       <path d="M16 16l5 5" />
     </Svg>
   ),
+  task: () => (
+    <Svg>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M7 12l2.5 2.5L15 9M3 8h18" />
+    </Svg>
+  ),
+  code: () => (
+    <Svg>
+      <path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14" />
+    </Svg>
+  ),
+  tag: () => (
+    <Svg>
+      <path d="M3 12V4h8l10 10-8 8L3 12z" />
+      <circle cx="7.5" cy="8.5" r="1.5" />
+    </Svg>
+  ),
   workshop: () => (
     <Svg>
       <circle cx="12" cy="13" r="7.5" />

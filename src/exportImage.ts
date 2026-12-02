@@ -4,6 +4,7 @@ import { LABEL_DEFAULTS, connectorGeometry, dashArray, endLabels, pointAlong, ty
 import { isDeck, isFrame, renderOrder, withFrameChildren } from './frames';
 import { pathPoints, smoothPath } from './pen';
 import { collapsedHidden } from './trees';
+import { TOKEN_COLORS, highlight } from './codeHighlight';
 import {
   borderColor,
   borderDash,
@@ -393,13 +394,68 @@ function renderItem(it: Item, opts: SvgOptions, cropped: boolean, idx: number): 
         // keep the address as it is
       }
       const pad = it.fontSize * 0.8;
-      const titleBox = { x: it.x + pad, y: it.y + pad * 0.8, w: it.w - pad * 2, h: it.h - pad * 2.4 };
+      // An embed or a card with a picture: a grey picture area on top (other sites' pictures and players
+      // can't be drawn into an image), with a ▶ for embeds.
+      const pic = it.embed || it.preview?.image ? it.h * (it.embed ? 0.82 : 0.55) : 0;
+      const card = `<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" rx="${it.fontSize * 0.6}" fill="${it.fill}" stroke="#e3e3e8" stroke-width="${line(1)}"/>`;
+      const picture = pic
+        ? `<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${pic}" rx="${it.fontSize * 0.6}" fill="${it.embed ? '#1A1A1A' : '#e9e9ee'}"/>` +
+          (it.embed
+            ? `<text x="${it.x + it.w / 2}" y="${it.y + pic / 2 + it.fontSize}" font-size="${it.fontSize * 2.5}" text-anchor="middle" fill="#ffffff">▶</text>`
+            : '')
+        : '';
+      const titleBox = { x: it.x + pad, y: it.y + pic + pad * 0.8, w: it.w - pad * 2, h: Math.max(it.h - pic - pad * 2.4, it.fontSize * 1.3) };
       const look: TextLook = { size: it.fontSize, color: '#1A1A1A', align: 'left', valign: 'top', bold: true };
       const title = textMode === 'html' ? htmlText(titleBox, it.text || site, look, true) : svgText(titleBox, it.text || site, look, measure);
       return (
-        `<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" rx="${it.fontSize * 0.6}" fill="${it.fill}" stroke="#e3e3e8" stroke-width="${line(1)}"/>` +
+        card +
+        picture +
         title +
         `<text x="${it.x + pad}" y="${it.y + it.h - pad * 0.7}" font-family="${esc(FONT_FAMILY)}" font-size="${it.fontSize * 0.8}" fill="#6b6b76">${esc(site)}</text>`
+      );
+    }
+    case 'task': {
+      // Card, a status-colored bar on the left, the title, then status / due date / assignee in small text.
+      const status = it.status ?? 'todo';
+      const bar = status === 'done' ? '#2BA84A' : status === 'doing' ? '#2F6FED' : '#C4C4CC';
+      const pad = it.fontSize * 0.8;
+      const titleBox = { x: it.x + pad + 6, y: it.y + pad, w: it.w - pad * 2 - 6, h: it.h - pad * 3.2 };
+      const look: TextLook = { size: it.fontSize, color: '#1A1A1A', align: 'left', valign: 'top', bold: true };
+      const title = it.text ? (textMode === 'html' ? htmlText(titleBox, it.text, look, true) : svgText(titleBox, it.text, look, measure)) : '';
+      const meta = [{ todo: 'To do', doing: 'Doing', done: 'Done' }[status], it.due, it.assignee].filter(Boolean).join(' · ');
+      return (
+        `<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" rx="8" fill="${it.fill}" stroke="#e3e3e8" stroke-width="${line(1)}"/>` +
+        `<rect x="${it.x}" y="${it.y}" width="6" height="${it.h}" rx="3" fill="${bar}"/>` +
+        title +
+        `<text x="${it.x + pad + 6}" y="${it.y + it.h - pad}" font-family="${esc(FONT_FAMILY)}" font-size="${it.fontSize * 0.8}" fill="#6b6b76">${esc(meta)}</text>`
+      );
+    }
+    case 'code': {
+      // Dark box with the code in a monospace font, colored like on the board; long lines are cut off.
+      const pad = it.fontSize;
+      const lh = it.fontSize * 1.45;
+      const clipId = `niro-clip-${idx}`;
+      const rows: string[] = [];
+      let row = '';
+      for (const t of highlight(it.text, it.lang ?? 'plain')) {
+        const parts = t.text.split('\n');
+        parts.forEach((part, i) => {
+          if (i > 0) {
+            rows.push(row);
+            row = '';
+          }
+          if (part) row += `<tspan fill="${t.kind ? TOKEN_COLORS[t.kind] : it.color}">${esc(part)}</tspan>`;
+        });
+      }
+      rows.push(row);
+      const top = it.y + pad * 2.2;
+      const text = rows
+        .map((r, i) => (r ? `<text x="${it.x + pad}" y="${top + i * lh}" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="${it.fontSize}" xml:space="preserve">${r}</text>` : ''))
+        .join('');
+      return (
+        `<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" rx="10" fill="${it.fill}"/>` +
+        `<clipPath id="${clipId}"><rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" rx="10"/></clipPath>` +
+        `<g clip-path="url(#${clipId})">${text}</g>`
       );
     }
     case 'image': {

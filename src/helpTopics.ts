@@ -22,7 +22,8 @@ export type HelpAction =
   | 'export'
   | 'workshop'
   | 'dashboard'
-  | 'pdf';
+  | 'pdf'
+  | 'task';
 
 export interface HelpTopic {
   id: string;
@@ -57,6 +58,8 @@ export const HELP_TOPICS: HelpTopic[] = [
       'N places a sticky note, T a text box: click the board (or drag to size).',
       'Double-click (or Enter) to type; Esc or a click outside finishes.',
       'The toolbar above changes size, bold, alignment and colors; select a few words to style just those.',
+      'Many at once: paste a list (one idea per line) onto the board, or right-click the board → "Add sticky notes from a list…": one sticky per line, in a grid.',
+      'Tags: the tag button in the toolbar adds tags like "urgent" or "idea" (colored chips on the item).',
     ],
     tryIt: { label: 'Place a sticky note', action: 'sticky' },
   },
@@ -96,12 +99,13 @@ export const HELP_TOPICS: HelpTopic[] = [
   {
     id: 'media',
     icon: '🖼️',
-    title: 'Images, emoji and link cards',
-    what: 'Bring pictures, reactions and web links onto the board.',
+    title: 'Images, emoji, link cards and embeds',
+    what: 'Bring pictures, reactions, web links, videos and documents onto the board.',
     steps: [
       'Paste a picture (Ctrl+V), drop image files on the board, or press I.',
       'J opens the emoji picker: great for votes and status marks.',
-      'Paste a web address (or press K) to get a link card with the page\'s title.',
+      'Paste a web address (or press K) to get a link card with the page\'s title, picture and description (with the niro server).',
+      'YouTube, Vimeo, Loom, Figma, Google Docs / Sheets / Slides, Spotify and CodePen links play inside the board (an embed). Click "Click to use" to watch or scroll it; drag it by its title bar. The toolbar switches between embed and card.',
     ],
     tryIt: { label: 'Open the emoji picker', action: 'emoji' },
   },
@@ -163,7 +167,8 @@ export const HELP_TOPICS: HelpTopic[] = [
     what: 'Columns of cards that stay neatly stacked, for tracking work.',
     steps: [
       'Use the Kanban board template, or turn on "Stack cards" in any frame\'s toolbar.',
-      'Drag a card into a column at the height you want: it slots in and the column closes up.',
+      'Drag a card into a column: a line shows where it will land; let go and it slots in and the column closes up.',
+      'Task cards (D) make good kanban cards: status, due date and who does it.',
     ],
     tryIt: { label: 'Open the templates', action: 'templates' },
   },
@@ -210,7 +215,8 @@ export const HELP_TOPICS: HelpTopic[] = [
     steps: [
       'Ctrl+F and type: every match gets an outline and the view glides to the first.',
       'Enter or ↓ for the next, Shift+Enter or ↑ for the previous, Esc to close.',
-      'It looks in notes, shapes, frame titles, link cards, comments and line labels.',
+      'It looks in notes, shapes, frame titles, link cards, comments, line labels, tags and assignees.',
+      'Filter by tag: the tags on the board show under the search box; pick one or more and everything without them fades back. Closing search shows everything again.',
     ],
     tryIt: { label: 'Search the board', action: 'search' },
   },
@@ -236,8 +242,24 @@ export const HELP_TOPICS: HelpTopic[] = [
     icon: '💬',
     title: 'Comments',
     what: 'Discuss a spot on the board without changing it.',
-    steps: ['C, then click where the comment belongs; write and Post.', 'Click a pin to read and reply, resolve or delete it.'],
+    steps: [
+      'C, then click where the comment belongs; write and Post.',
+      'Click a pin to read and reply, resolve or delete it.',
+      'Type @ to mention someone (people on the board, members, past commenters): ↑ ↓ to pick, Enter to take the name. They get a notice and a red dot on the pin until they open it.',
+    ],
     tryIt: { label: 'Add a comment', action: 'comment' },
+  },
+  {
+    id: 'tasks',
+    icon: '✅',
+    title: 'Task cards and code blocks',
+    what: 'Track work on the board, and share code that stays readable.',
+    steps: [
+      'D places a task card: type its name; its toolbar sets the status (To do / Doing / Done), a due date (late ones turn red) and who does it.',
+      'B places a code block: double-click and type or paste code (Tab indents); pick the language in its toolbar for colors.',
+      'Both grow taller while you type and can carry tags.',
+    ],
+    tryIt: { label: 'Place a task card', action: 'task' },
   },
   {
     id: 'lock',

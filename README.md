@@ -78,11 +78,21 @@ no account needed), and a small optional server adds what makes a whiteboard a t
 - **Borders** on rectangles, shapes and ellipses: color, width (or none) and pattern (solid, dashed, dotted).
 - **Emoji** (J or the toolbar): pick from reactions, status signs, things and arrows; placed in the middle of
   the view, resized like any item (keeps its shape).
-- **Link cards** (K, or paste a web address): a card with the page's title (looked up by the niro server,
-  public addresses only) and its site; ↗ opens it. Edit the title or address from its toolbar.
+- **Link cards** (K, or paste a web address): a card with the page's title, picture and description (looked up
+  by the niro server, public addresses only) and its site; ↗ opens it. Edit the title or address from its toolbar.
+- **Embeds**: YouTube, Vimeo, Loom, Figma, Google Docs / Sheets / Slides, Spotify and CodePen links play inside
+  the board ("Click to use" to interact; drag by the title bar); the toolbar switches between embed and card.
+- **Task cards** (D): a title, status (To do / Doing / Done), due date (late ones turn red) and assignee, set from
+  the card's toolbar.
+- **Code blocks** (B): monospace code with colors for JavaScript, TypeScript, Python, JSON, HTML, CSS, SQL, shell and
+  C-like languages; Tab indents.
+- **Tags** on any item (toolbar tag button): colored chips; the search bar filters the board by tag (the rest fades).
+- **Sticky notes from a list**: paste several lines onto the board, or right-click → "Add sticky notes from a
+  list…": one sticky per line in a grid.
 - **Comments** (C): click the board to start a thread; a pin marks it. Click a pin to read and reply
   (Ctrl+Enter), resolve / reopen or delete; drag a pin to move it. Pins keep their size at any zoom and move
-  with their frame. Viewers can read comments.
+  with their frame. Viewers can read comments. Type **@** to mention someone: they get a notice and a red dot on
+  the pin until they open it.
 - **Mind maps and org charts** (M, the toolbar button, or "Start a mind map" on a selected shape): type in the
   central node, then **Tab** adds a child and **Enter** a sibling (Shift+Enter is a new line); an empty new node
   disappears when you press Esc. The map lays itself out: branches on both sides (or only the right, or top-down
@@ -91,7 +101,7 @@ no account needed), and a small optional server adds what makes a whiteboard a t
   Drag a node past its siblings to reorder it, or onto another node to move its branch there; moving the
   central node moves the whole map; deleting a node deletes its branch.
 - **Kanban columns**: "Stack cards" on a frame's toolbar lines up what is inside it in one tidy column (the
-  frame grows to fit); drag a card into another column at the height you want it.
+  frame grows to fit); drag a card into another column: a line shows where it will land.
 - **Templates** (toolbar, Shift+T or the niro menu): a gallery of ready-made layouts: flowchart, swimlane
   flowchart, org chart, mind map, UML class diagram, ER diagram, use case diagram, state diagram, kanban, timeline, retrospective, daily stand-up, brainstorm, SWOT, priority
   matrix and customer journey map. Click one to add it to the middle of the view (selected, one undo step).
@@ -295,6 +305,7 @@ phone ──Wi-Fi──► your computer :5173 (Vite: the app)
 | Shift+P / E | Highlighter / Eraser |
 | I | Add an image (pick a file); Ctrl+V pastes a copied picture |
 | J / K / C | Emoji / link card (Ctrl+V pastes a web address as one) / comment |
+| D / B | Task card / code block |
 | Shift+T | Templates gallery |
 | M | Mind map (from the selected shape, or a new one) |
 | Tab / Enter / Shift+Enter (in a mind map node) | Add a child / a sibling / a new line |
@@ -401,6 +412,10 @@ niro/
 - `src/workshop.ts`, `src/components/Workshop.tsx`: timer, dot voting, private mode, reactions (panel, status pills, vote badges, results)
 - `src/components/Minimap.tsx`: minimap; `src/components/BoardsDashboard.tsx`: all boards with pictures
 - `src/pdfExport.ts`: PDF export (a page per frame, written without a library)
+- `src/components/ContentItems.tsx`: link cards / embeds, task cards, code blocks, tag chips on the board;
+  `src/components/ItemExtras.tsx`: their toolbar parts (task fields, language, embed switch, tags menu)
+- `src/codeHighlight.ts`: code colors (pure); `src/tags.ts`: tags, colors, tag filter; `src/mentions.ts`: @mentions (pure + seen list)
+- `src/bulkAdd.ts`, `src/components/BulkStickies.tsx`: sticky notes from a list
 - `src/templates.ts`: built-in templates (a small builder plus each layout, pure)
 - `src/templateActions.ts`: adding a template to the board, My templates (save the selection, rename, delete)
 - `src/components/TemplatesDialog.tsx`: templates gallery with thumbnails
@@ -473,7 +488,8 @@ niro/
 - [x] Mind maps and org charts (Tab / Enter, automatic layout, folding), kanban columns
 - [x] Groups, align and distribute, right-click menu, search (Ctrl+F)
 - [x] Workshop tools (timer, voting, private mode, reactions), boards dashboard, board look, PDF export, minimap
-- [ ] Content items: embeds, task cards, code block, link previews; tags, bulk-add stickies, @mentions
+- [x] Content items: embeds, task cards, code blocks, link previews; tags and tag filter, stickies from a list, @mentions, kanban insertion line
+- [ ] Big sets: tables, sequence diagrams, board history, icon library
 - [ ] More diagram kits: sequence diagrams, tables
 - [ ] Boards dashboard with thumbnails
 - [ ] Typing together in one item (letter-by-letter merging)

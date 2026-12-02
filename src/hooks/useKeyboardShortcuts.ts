@@ -3,7 +3,7 @@ import { useBoard } from '../store';
 import type { Tool } from '../types';
 import { exportBoard, pickBoardFile } from '../boardActions';
 import { TOOL_SHORTCUTS } from '../shortcuts';
-import { onPasteEvent, pickImageFiles, requestPaste } from '../images';
+import { markNiroCopy, onPasteEvent, pickImageFiles, requestPaste } from '../images';
 import { toggleEmojiPicker } from '../components/EmojiPicker';
 import { askForLink } from '../links';
 import { toggleTemplates } from '../components/TemplatesDialog';
@@ -114,9 +114,11 @@ export function useKeyboardShortcuts() {
             break;
           case 'c':
             s.copy(s.selected);
+            if (s.selected.length) markNiroCopy();
             break;
           case 'x':
             s.copy(s.selected);
+            if (s.selected.length) markNiroCopy();
             s.deleteItems(s.selected);
             break;
           case 'v':

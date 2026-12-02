@@ -59,6 +59,8 @@ function runAction(action: HelpAction) {
       return openDashboard();
     case 'pdf':
       return void exportPdf();
+    case 'task':
+      return s.setTool('task');
   }
 }
 

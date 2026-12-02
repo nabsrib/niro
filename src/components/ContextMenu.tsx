@@ -8,6 +8,8 @@ import { saveSelectionAsTemplate } from '../templateActions';
 import { toggleTemplates } from './TemplatesDialog';
 import { openSearch } from './SearchBar';
 import { openHelp } from './ShortcutsHelp';
+import { openBulkStickies } from './BulkStickies';
+import { markNiroCopy } from '../images';
 import { ArrangeButtons } from './ArrangeMenu';
 import { Icons } from './Icons';
 import type { Vec } from '../types';
@@ -93,7 +95,17 @@ function Menu({ screen, world }: { screen: Vec; world: Vec }) {
 
   const parts: ReactNode[] = [];
   if (hasSel) {
-    parts.push(entry('Copy', Icons.copy, () => s.copy(selected), ['Mod', 'C']));
+    parts.push(
+      entry(
+        'Copy',
+        Icons.copy,
+        () => {
+          s.copy(selected);
+          markNiroCopy();
+        },
+        ['Mod', 'C'],
+      ),
+    );
     if (!readOnly) {
       parts.push(
         entry(
@@ -101,6 +113,7 @@ function Menu({ screen, world }: { screen: Vec; world: Vec }) {
           Icons.trash,
           () => {
             s.copy(selected);
+            markNiroCopy();
             s.deleteItems(selected);
           },
           ['Mod', 'X'],
@@ -152,6 +165,7 @@ function Menu({ screen, world }: { screen: Vec; world: Vec }) {
           s.startEditing(it.id);
         }),
       );
+      parts.push(entry('Add sticky notes from a list…', Icons.sticky, () => openBulkStickies(world)));
       parts.push(entry('Templates…', Icons.template, toggleTemplates, ['Shift', 'T']));
     }
     parts.push(<div key="d4" className="menu__divider" />);

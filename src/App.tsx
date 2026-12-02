@@ -20,6 +20,7 @@ import { SearchBar } from './components/SearchBar';
 import { FloatingReactions, VoteSetupDialog, WorkshopPanel, WorkshopStatus } from './components/Workshop';
 import { Minimap } from './components/Minimap';
 import { BoardsDashboard } from './components/BoardsDashboard';
+import { BulkStickiesDialog } from './components/BulkStickies';
 import { useBoard } from './store';
 import { ShortcutsHelp } from './components/ShortcutsHelp';
 import { Toolbar } from './components/Toolbar';
@@ -71,6 +72,7 @@ export default function App() {
       {!presenting && <ContextMenu />}
       {!presenting && <SearchBar />}
       {!presenting && <BoardsDashboard />}
+      {!presenting && <BulkStickiesDialog />}
       <WorkshopStatus />
       {!presenting && <VoteSetupDialog />}
       <FloatingReactions />

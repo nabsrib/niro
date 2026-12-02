@@ -280,3 +280,26 @@ export function layoutStack(frame: Item, items: ItemMap, order: string[]): Recor
   if (cards.length && need > frame.h + 0.5) out[frame.id] = { h: need };
   return out;
 }
+
+/**
+ * Where a card dragged at height `y` would land in a stacked frame (kanban
+ * column): a horizontal line between two cards, in world units. `exclude`:
+ * the items being dragged (they don't count as cards).
+ */
+export function stackInsertion(frame: Item, items: ItemMap, order: string[], exclude: Set<string>, y: number): { y: number; x1: number; x2: number } {
+  const parents = frameParents(items, order);
+  const cards = order
+    .map((id) => items[id])
+    .filter(
+      (it): it is Item =>
+        !!it && !exclude.has(it.id) && parents.get(it.id) === frame.id && it.type !== 'frame' && !it.tree && it.type !== 'comment' && !it.locked,
+    )
+    .sort((a, b) => a.y + a.h / 2 - (b.y + b.h / 2));
+  const x1 = frame.x + 12;
+  const x2 = frame.x + frame.w - 12;
+  if (!cards.length) return { y: frame.y + STACK.top - STACK.gap / 2, x1, x2 };
+  const next = cards.findIndex((c) => y < c.y + c.h / 2);
+  if (next === 0) return { y: cards[0].y - STACK.gap / 2, x1, x2 };
+  const prev = cards[next === -1 ? cards.length - 1 : next - 1];
+  return { y: prev.y + prev.h + STACK.gap / 2, x1, x2 };
+}

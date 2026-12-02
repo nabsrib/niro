@@ -4,6 +4,7 @@ import { screenToWorld, uid } from './geometry';
 import type { Item, Vec } from './types';
 import { IMAGE_TYPES, MAX_IMAGE_BYTES, ensureOnServer, newAssetId, saveAsset } from './assets';
 import { addLinkCard, normalizeUrl } from './links';
+import { addStickiesFromText, isList } from './bulkAdd';
 
 /**
  * Adding images to the board: paste (Ctrl+V), drop files on the canvas, or the
@@ -126,6 +127,17 @@ export function requestPaste() {
   }, 80);
 }
 
+/**
+ * Put on the system clipboard when niro items are copied, so a later paste
+ * knows the niro clipboard is newer than any text copied before it.
+ */
+export const NIRO_CLIP_MARK = '[niro items]';
+
+/** After copying niro items: mark the system clipboard (ignored if the browser refuses). */
+export function markNiroCopy() {
+  void navigator.clipboard?.writeText(NIRO_CLIP_MARK).catch(() => {});
+}
+
 export function onPasteEvent(e: ClipboardEvent) {
   const t = e.target as HTMLElement | null;
   if (t && (t.isContentEditable || t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
@@ -143,6 +155,10 @@ export function onPasteEvent(e: ClipboardEvent) {
   } else if (link) {
     e.preventDefault();
     void addLinkCard(link);
+  } else if (pasted !== NIRO_CLIP_MARK && isList(pasted)) {
+    // A list of lines (copied from notes, a document, a spreadsheet column): one sticky per line.
+    e.preventDefault();
+    addStickiesFromText(pasted);
   } else if (asked) {
     useBoard.getState().paste();
   }

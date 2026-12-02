@@ -14,7 +14,6 @@ import { clearStyles, domToRuns, runsToDom, styleAt, styleRange } from '../richE
 import { itemRuns, normalizeRuns, runCss } from '../richText';
 import type { ItemType, RunStyle, TextRun } from '../types';
 import { useAssetUrl } from '../hooks/useAssetUrl';
-import { domainOf } from '../links';
 import {
   borderColor,
   borderDash,
@@ -30,6 +29,8 @@ import { dashArray } from '../connectors';
 import { zoomToRead } from '../cameraGlide';
 import { nodeSide, treeChildren, treeDescendants } from '../trees';
 import { useMyIdentity } from '../identity';
+import { dimmedBy, useTagFilter } from '../tags';
+import { CodeItem, LinkItem, TagChips, TaskItem } from './ContentItems';
 
 /** CSS border style for each border pattern. */
 const CSS_DASH = { solid: 'solid', dashed: 'dashed', dotted: 'dotted' } as const;
@@ -44,6 +45,8 @@ export const ItemView = memo(function ItemView({ id, clip }: { id: string; clip?
   const kidCount = useBoard((s) => (s.items[id]?.tree ? (treeChildren(s.items).get(id)?.length ?? 0) : 0));
   const readOnly = useBoard((s) => s.readOnly);
   const me = useMyIdentity();
+  // The search bar's tag filter: items without one of the picked tags fade back.
+  const dimmed = useTagFilter((f) => dimmedBy(f.tags, item));
   const ref = useRef<HTMLDivElement>(null);
   const type = item?.type;
 
@@ -130,39 +133,28 @@ export const ItemView = memo(function ItemView({ id, clip }: { id: string; clip?
   // Comment threads are drawn as pins in screen space (Comments.tsx).
   if (item.type === 'comment') return null;
 
-  if (item.type === 'link') {
-    // Link card: the page's title (or its site while unknown), the site, and an open button.
-    const site = domainOf(item.url);
+  // Someone else's item made in private mode: a covered card until private mode ends (clicks pass through).
+  if (item.privateBy && item.privateBy !== me) {
     return (
       <div
-        className="item item--link"
-        data-item-id={id}
-        style={{ transform: `translate(${item.x}px, ${item.y}px)`, clipPath: clip, width: item.w, height: item.h, fontSize: item.fontSize }}
+        className="item item--private"
+        style={{ transform: `translate(${item.x}px, ${item.y}px)`, clipPath: clip, width: item.w, height: item.h }}
+        title="Private until private mode ends"
       >
-        <div className="link__body">
-          <div className="link__title">{item.text || site}</div>
-          <div className="link__site">{site}</div>
-        </div>
-        <a
-          className="link__open"
-          href={item.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          data-ui
-          title={`Open ${item.url}`}
-          onPointerDown={(e) => e.stopPropagation()}
-        >
-          ↗
-        </a>
+        <span>🔒</span>
       </div>
     );
   }
+
+  if (item.type === 'link') return <LinkItem item={item} clip={clip} dimmed={dimmed} />;
+  if (item.type === 'task') return <TaskItem item={item} clip={clip} editing={editing} filterDim={dimmed} />;
+  if (item.type === 'code') return <CodeItem item={item} clip={clip} editing={editing} filterDim={dimmed} />;
 
   if (item.type === 'emoji') {
     // A big emoji filling its (square) box.
     return (
       <div
-        className="item item--emoji"
+        className={`item item--emoji${dimmed ? ' item--dimmed' : ''}`}
         data-item-id={id}
         style={{
           transform: `translate(${item.x}px, ${item.y}px)`,
@@ -177,23 +169,10 @@ export const ItemView = memo(function ItemView({ id, clip }: { id: string; clip?
     );
   }
 
-  // Someone else's item made in private mode: a covered card until private mode ends (clicks pass through).
-  if (item.privateBy && item.privateBy !== me) {
-    return (
-      <div
-        className="item item--private"
-        style={{ transform: `translate(${item.x}px, ${item.y}px)`, clipPath: clip, width: item.w, height: item.h }}
-        title="Private until private mode ends"
-      >
-        <span>🔒</span>
-      </div>
-    );
-  }
-
   if (item.type === 'image') {
     return (
       <div
-        className="item item--image"
+        className={`item item--image${dimmed ? ' item--dimmed' : ''}`}
         data-item-id={id}
         style={{ transform: `translate(${item.x}px, ${item.y}px)`, clipPath: clip, width: item.w, height: item.h }}
       >
@@ -216,7 +195,7 @@ export const ItemView = memo(function ItemView({ id, clip }: { id: string; clip?
   return (
     <div
       ref={ref}
-      className={`item item--${item.type}${svgShape ? ' item--shape' : ''}${editing ? ' item--editing' : ''}`}
+      className={`item item--${item.type}${svgShape ? ' item--shape' : ''}${editing ? ' item--editing' : ''}${dimmed ? ' item--dimmed' : ''}`}
       data-item-id={id}
       style={{
         transform: `translate(${item.x}px, ${item.y}px)`, clipPath: clip,
@@ -313,6 +292,7 @@ export const ItemView = memo(function ItemView({ id, clip }: { id: string; clip?
             : item.text}
         </div>
       )}
+      <TagChips tags={item.tags} />
     </div>
   );
 });
@@ -370,7 +350,7 @@ let grownEdit: string | null = null;
 function growToFit(id: string, el: HTMLElement) {
   const s = useBoard.getState();
   const it = s.items[id];
-  if (!it || it.locked || (it.type !== 'rect' && it.type !== 'ellipse')) return;
+  if (!it || it.locked || !['rect', 'ellipse', 'task', 'code'].includes(it.type)) return;
   const over = el.scrollHeight - el.clientHeight;
   if (over <= 1) return;
   // Shapes keep some of their height clear around the text (textInset), so grow by more.
@@ -494,6 +474,12 @@ export function TextEditor({
       onInput={() => ref.current && growToFit(id, ref.current)}
       onKeyDown={(e) => {
         e.stopPropagation();
+        // Code block: Tab indents (two spaces) instead of leaving the editor.
+        if (e.key === 'Tab' && !e.shiftKey && useBoard.getState().items[id]?.type === 'code') {
+          e.preventDefault();
+          document.execCommand('insertText', false, '  ');
+          return;
+        }
         // Mind map node: Tab adds a child, Enter a sibling (Shift+Enter is a new line), then type on.
         const plainEnter = e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey;
         if ((e.key === 'Tab' || plainEnter) && useBoard.getState().items[id]?.tree) {

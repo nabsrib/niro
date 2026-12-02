@@ -28,7 +28,7 @@ import { createAuth } from './auth.mjs';
 import { HttpError, createBoards, readJson, setupBoardTables } from './boards.mjs';
 import { createSettings } from './me.mjs';
 import { createAssets } from './assets.mjs';
-import { linkTitle } from './links.mjs';
+import { linkPreview } from './links.mjs';
 
 const PORT = Number(process.env.PORT ?? 1234);
 const DATA = join(dirname(fileURLToPath(import.meta.url)), 'data');
@@ -184,9 +184,9 @@ const server = new Server({
       const target = new URL(request.url ?? '/', 'http://local').searchParams.get('url') ?? '';
       await handleApi(request, response, path, async (method) => {
         if (method !== 'GET') throw new HttpError(405, 'Method not allowed.');
-        // A page that can't be read (or isn't allowed) just has no title.
-        const title = await linkTitle(target).catch(() => null);
-        return [200, { title }];
+        // A page that can't be read (or isn't allowed) just has no title, description or picture.
+        const preview = await linkPreview(target).catch(() => null);
+        return [200, { title: preview?.title ?? null, description: preview?.description ?? null, image: preview?.image ?? null }];
       });
       throw null;
     }

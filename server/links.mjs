@@ -1,4 +1,4 @@
-// Page titles for link cards: GET /api/link-preview?url=<address> → { title }.
+// Link card previews: GET /api/link-preview?url=<address> → { title, description, image }.
 // Browsers can't read other sites, so the server fetches the page and reads its
 // <title> (or og:title). To keep the board from being used to reach machines on
 // your own network, addresses that resolve to private, loopback or link-local IPs
@@ -48,8 +48,20 @@ const decode = (s) =>
     .replace(/\s+/g, ' ')
     .trim();
 
-/** The page's title, or null. Throws for addresses that aren't allowed. */
-export async function linkTitle(raw) {
+/** A <meta property / name="key" content="…"> value from the page head, either attribute order. */
+function meta(html, key) {
+  // Dots in the key are literal (":" needs no escaping in a pattern).
+  const k = key.replace(/\./g, '\\.');
+  const a = new RegExp(`<meta[^>]+(?:property|name)=["']${k}["'][^>]*content=["']([^"']+)["']`, 'i').exec(html);
+  const b = new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["']${k}["']`, 'i').exec(html);
+  return (a ?? b)?.[1] ?? null;
+}
+
+/**
+ * The page's title, description and picture (og:image, as an absolute https
+ * address), each null when missing. Throws for addresses that aren't allowed.
+ */
+export async function linkPreview(raw) {
   let url = new URL(raw);
   for (let hop = 0; hop <= 3; hop++) {
     await assertPublic(url);
@@ -80,10 +92,24 @@ export async function linkTitle(raw) {
       if (/<\/head>/i.test(html)) break;
     }
     await reader.cancel().catch(() => {});
-    const og = /<meta[^>]+property=["']og:title["'][^>]*content=["']([^"']+)["']/i.exec(html) ??
-      /<meta[^>]+content=["']([^"']+)["'][^>]*property=["']og:title["']/i.exec(html);
-    const title = og?.[1] ?? /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1];
-    return title ? decode(title).slice(0, 200) || null : null;
+    const rawTitle = meta(html, 'og:title') ?? /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1];
+    const rawDesc = meta(html, 'og:description') ?? meta(html, 'description');
+    const rawImage = meta(html, 'og:image') ?? meta(html, 'twitter:image');
+    let image = null;
+    if (rawImage) {
+      try {
+        const u = new URL(decode(rawImage), url);
+        // Only https pictures (the board may be shown over https; no local addresses).
+        if (u.protocol === 'https:' && u.href.length <= 1024) image = u.href;
+      } catch {
+        image = null;
+      }
+    }
+    return {
+      title: rawTitle ? decode(rawTitle).slice(0, 200) || null : null,
+      description: rawDesc ? decode(rawDesc).slice(0, 300) || null : null,
+      image,
+    };
   }
-  return null;
+  return { title: null, description: null, image: null };
 }

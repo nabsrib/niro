@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
 import { create } from 'zustand';
 import { useBoard } from '../store';
 import { searchBoard, type SearchHit } from '../search';
 import { glideToBox } from '../cameraGlide';
 import { Icons } from './Icons';
 import { myIdentity } from '../identity';
+import { boardTags, clearTagFilter, tagColor, toggleTagFilter, useTagFilter } from '../tags';
 
 /** The search bar: open or not, what is typed, and which hit is shown. */
 export const useSearch = create<{ open: boolean; query: string; index: number; focus: number }>(() => ({
@@ -15,7 +16,11 @@ export const useSearch = create<{ open: boolean; query: string; index: number; f
 }));
 /** Open the search bar (Ctrl+F, right-click menu) and put the cursor in it. */
 export const openSearch = () => useSearch.setState((s) => ({ open: true, focus: s.focus + 1 }));
-const close = () => useSearch.setState({ open: false });
+const close = () => {
+  useSearch.setState({ open: false });
+  // The tag filter belongs to the search bar: closing it shows everything again.
+  clearTagFilter();
+};
 
 /** Wait this long after typing stops before jumping to the first hit. */
 const TYPE_DELAY = 250;
@@ -42,6 +47,8 @@ function Bar() {
   const order = useBoard((s) => s.order);
   const connectors = useBoard((s) => s.connectors);
   const camera = useBoard((s) => s.camera);
+  const tagFilter = useTagFilter((f) => f.tags);
+  const tags = useMemo(() => boardTags(items), [items]);
   const input = useRef<HTMLInputElement>(null);
   const hits = useMemo(() => searchBoard(query, items, order, connectors, myIdentity()), [query, items, order, connectors]);
   const current = hits.length ? Math.min(index, hits.length - 1) : -1;
@@ -144,6 +151,28 @@ function Bar() {
           ×
         </button>
       </div>
+      {tags.length > 0 && (
+        <div className="search-tags" data-ui>
+          <span className="search-tags__label">Filter by tag:</span>
+          {tags.map(({ tag, count }) => (
+            <button
+              key={tag}
+              className={`search-tag${tagFilter.includes(tag) ? ' search-tag--on' : ''}`}
+              style={{ '--tag': tagColor(tag) } as CSSProperties}
+              aria-pressed={tagFilter.includes(tag)}
+              title={`${count} item${count === 1 ? '' : 's'}`}
+              onClick={() => toggleTagFilter(tag)}
+            >
+              {tag}
+            </button>
+          ))}
+          {tagFilter.length > 0 && (
+            <button className="link-btn" onClick={clearTagFilter}>
+              Show all
+            </button>
+          )}
+        </div>
+      )}
     </>
   );
 }

@@ -1,5 +1,6 @@
 import {
   ARROW_HEADS,
+  TASK_STATUSES,
   TREE_LAYOUTS,
   type ArrowHead,
   type Bend,
@@ -13,6 +14,7 @@ import {
   type ShapeKind,
   type TreeInfo,
   type TreeLayout,
+  type TaskStatus,
 } from './types';
 import { SHAPE_KINDS } from './shapes';
 import { remapTrees } from './trees';
@@ -189,10 +191,27 @@ function sanitizeItem(raw: unknown): Item | null {
         ...(rawTree.collapsed === true ? { collapsed: true } : {}),
       }
     : undefined;
-  const extras: Pick<Item, 'locked' | 'clip' | 'hiddenBy' | 'url' | 'thread' | 'resolved' | 'tree' | 'stack' | 'group' | 'privateBy'> = {
+  const extras: Partial<Item> = {
     ...(raw.locked === true ? { locked: true } : {}),
     ...(typeof raw.group === 'string' && raw.group ? { group: raw.group.slice(0, 64) } : {}),
     ...(typeof raw.privateBy === 'string' && raw.privateBy ? { privateBy: raw.privateBy.slice(0, 100) } : {}),
+    // Tags (any item), link previews / embeds, task fields, code language.
+    ...(Array.isArray(raw.tags)
+      ? { tags: [...new Set(raw.tags.filter((t): t is string => typeof t === 'string' && !!t.trim()).map((t) => t.trim().slice(0, 24)))].slice(0, 20) }
+      : {}),
+    ...(type === 'link' && isObj(raw.preview)
+      ? {
+          preview: {
+            ...(typeof raw.preview.image === 'string' && raw.preview.image.startsWith('https://') ? { image: raw.preview.image.slice(0, 1024) } : {}),
+            ...(typeof raw.preview.description === 'string' ? { description: raw.preview.description.slice(0, 300) } : {}),
+          },
+        }
+      : {}),
+    ...(type === 'link' && raw.embed === true ? { embed: true } : {}),
+    ...(type === 'task' && typeof raw.status === 'string' && (TASK_STATUSES as string[]).includes(raw.status) ? { status: raw.status as TaskStatus } : {}),
+    ...(type === 'task' && typeof raw.due === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.due) ? { due: raw.due } : {}),
+    ...(type === 'task' && typeof raw.assignee === 'string' && raw.assignee.trim() ? { assignee: raw.assignee.trim().slice(0, 60) } : {}),
+    ...(type === 'code' && typeof raw.lang === 'string' && /^[a-z]{1,20}$/.test(raw.lang) ? { lang: raw.lang } : {}),
     ...(tree ? { tree } : {}),
     ...(type === 'frame' && raw.stack === true ? { stack: true } : {}),
     ...(type === 'frame' && raw.clip === true ? { clip: true } : {}),
@@ -221,6 +240,9 @@ function sanitizeItem(raw: unknown): Item | null {
         authorName: typeof m.authorName === 'string' ? m.authorName.slice(0, 80) : 'Someone',
         text: (m.text as string).slice(0, 5000),
         at: Number.isFinite(m.at) ? (m.at as number) : Date.now(),
+        ...(Array.isArray(m.mentions)
+          ? { mentions: m.mentions.filter((n): n is string => typeof n === 'string' && !!n.trim()).slice(0, 20).map((n) => n.slice(0, 60)) }
+          : {}),
       }));
     if (!extras.thread.length) return null;
     if (raw.resolved === true) extras.resolved = true;

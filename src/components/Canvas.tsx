@@ -25,7 +25,19 @@ import {
   resolveConnector,
 } from '../connectors';
 import { ITEM_DEFAULTS, makeItem } from '../defaults';
-import { FRAME_PRESETS, clipInsets, deckInsertion, deckSlides, framesHiddenFrom, isDeck, isFrame, renderOrder, withFrameChildren } from '../frames';
+import {
+  FRAME_PRESETS,
+  clipInsets,
+  deckInsertion,
+  deckSlides,
+  framesHiddenFrom,
+  isDeck,
+  isFrame,
+  isStack,
+  renderOrder,
+  stackInsertion,
+  withFrameChildren,
+} from '../frames';
 import { useMyIdentity } from '../identity';
 import { SNAP_DISTANCE, alignmentGuides, snapMove, snapPoint, snapValue } from '../snapping';
 import type { BoardState } from '../store';
@@ -615,6 +627,16 @@ export function Canvas() {
 
         // Dragging one frame over a slide deck: show where it would join the row.
         const dragged = s.selected.length === 1 ? s.items[s.selected[0]] : undefined;
+        // Dragging a card over a kanban column (stacked frame): show where it will land.
+        if (dragged && dragged.type !== 'frame' && !dragged.tree) {
+          const st = useBoard.getState();
+          const moving = new Set(Object.keys(g.origin));
+          const column = st.order
+            .map((id) => st.items[id])
+            .filter((f) => isStack(f) && !moving.has(f.id) && containsPoint(f, world))
+            .sort((a, b) => a.w * a.h - b.w * b.h)[0];
+          s.setStackDrop(column ? stackInsertion(column, st.items, st.order, moving, world.y) : null);
+        }
         // Dragging a mind map node over another node: dropping moves the branch under it.
         if (dragged?.tree?.parent) {
           const st = useBoard.getState();
@@ -880,6 +902,7 @@ export function Canvas() {
     // A mind map node dropped on another node moves (with its branch) under it.
     if (g.kind === 'move' && g.moved && s.treeDrop && s.selected.length === 1) s.reparentNode(s.selected[0], s.treeDrop);
     s.setTreeDrop(null);
+    s.setStackDrop(null);
     // A frame moved, resized or drawn into (or out of) a slide deck: re-lay out the decks.
     if (g.kind === 'move' || g.kind === 'resize' || g.kind === 'create') s.layoutDecks();
 
@@ -923,7 +946,7 @@ export function Canvas() {
         }
         s.setTool('select');
         s.setSelected([g.id]);
-        if (g.type === 'sticky' || g.type === 'text') s.startEditing(g.id);
+        if (g.type === 'sticky' || g.type === 'text' || g.type === 'task' || g.type === 'code') s.startEditing(g.id);
         break;
       }
       case 'connect':

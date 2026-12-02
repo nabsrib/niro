@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { create } from 'zustand';
 import { useBoard } from '../store';
 import { screenToWorld, uid, worldToScreen } from '../geometry';
 import { useAccount } from '../account';
 import { usePresence } from '../collab/connection';
-import { myIdentity } from '../identity';
+import { myIdentity, useMyIdentity } from '../identity';
+import { boardsApi } from '../api';
+import { isSeen, markSeen, matchNames, mentionQuery, mentionsIn, mentionsOf, splitMentions } from '../mentions';
 import type { CommentMessage, Item, Vec } from '../types';
 
 /**
@@ -29,8 +31,43 @@ export const startComment = (at: Vec) => useComments.setState({ draft: at, openI
 
 const myName = () => useAccount.getState().user?.name ?? usePresence.getState().me.name;
 
-function newMessage(text: string): CommentMessage {
-  return { id: uid(), author: myIdentity(), authorName: myName(), text: text.trim().slice(0, 5000), at: Date.now() };
+function newMessage(text: string, names: string[]): CommentMessage {
+  const body = text.trim().slice(0, 5000);
+  const mentions = mentionsIn(body, names);
+  return { id: uid(), author: myIdentity(), authorName: myName(), text: body, at: Date.now(), ...(mentions.length ? { mentions } : {}) };
+}
+
+/**
+ * Names that "@" suggests: people on the board now, the board's members (for a
+ * board kept with an account) and everyone who commented; not this person.
+ */
+function useMentionNames(): string[] {
+  const peers = usePresence((p) => p.peers);
+  const items = useBoard((s) => s.items);
+  const boardId = useBoard((s) => s.boardId);
+  const role = useBoard((s) => s.boards.find((b) => b.id === s.boardId)?.role);
+  const [members, setMembers] = useState<string[]>([]);
+  useEffect(() => {
+    setMembers([]);
+    if (!boardId || !role) return;
+    let alive = true;
+    boardsApi
+      .members(boardId)
+      .then((list) => {
+        if (alive) setMembers(list.map((m) => m.name).filter(Boolean));
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [boardId, role]);
+  const mine = myName();
+  return useMemo(() => {
+    const set = new Set<string>([...peers.map((p) => p.user.name.replace(/ \(guest\)$/, '')), ...members]);
+    for (const id in items) for (const m of items[id].thread ?? []) set.add(m.authorName);
+    set.delete(mine);
+    return [...set].filter((n) => n && n.length <= 60).sort((a, b) => a.localeCompare(b));
+  }, [peers, members, items, mine]);
 }
 
 function ago(at: number): string {
@@ -44,13 +81,13 @@ function ago(at: number): string {
 const initial = (name: string) => (name.trim()[0] ?? '?').toUpperCase();
 
 /** Post a message: a new thread from the draft, or a reply. One undo step. */
-function post(text: string, threadId: string | null, draft: Vec | null) {
+function post(text: string, threadId: string | null, draft: Vec | null, names: string[]) {
   const s = useBoard.getState();
   if (!text.trim() || s.readOnly) return;
   s.checkpoint();
   if (threadId) {
     const it = s.items[threadId];
-    if (it) s.updateItems({ [threadId]: { thread: [...(it.thread ?? []), newMessage(text)], resolved: undefined } });
+    if (it) s.updateItems({ [threadId]: { thread: [...(it.thread ?? []), newMessage(text, names)], resolved: undefined } });
     return;
   }
   if (!draft) return;
@@ -65,7 +102,7 @@ function post(text: string, threadId: string | null, draft: Vec | null) {
     color: '#1a1a1a',
     text: '',
     fontSize: 14,
-    thread: [newMessage(text)],
+    thread: [newMessage(text, names)],
   };
   useBoard.setState((cur) => ({ items: { ...cur.items, [item.id]: item }, order: [...cur.order, item.id] }));
   useComments.setState({ draft: null, openId: item.id });
@@ -81,6 +118,40 @@ export function Comments() {
   const { openId, draft } = useComments();
   const drag = useRef<{ id: string; start: Vec; moved: boolean } | null>(null);
   const threads = order.map((id) => items[id]).filter((it): it is Item => it?.type === 'comment');
+  const names = useMentionNames();
+  const me = useMyIdentity();
+  const accountName = useAccount((a) => a.user?.name);
+  const presenceName = usePresence((p) => p.me.name);
+  const myNameNow = accountName ?? presenceName;
+  // Mentions of this person they haven't opened yet: a notice once each, and a dot on the pin.
+  const unseen = useMemo(
+    () => mentionsOf(items, myNameNow, me).filter((m) => !isSeen(m.msg.id)),
+    // openId: opening a thread marks its mentions seen, so recount then.
+    [items, myNameNow, me, openId],
+  );
+  const notified = useRef(new Set<string>());
+  useEffect(() => {
+    const fresh = unseen.filter((m) => !notified.current.has(m.msg.id));
+    if (!fresh.length) return;
+    fresh.forEach((m) => notified.current.add(m.msg.id));
+    const last = fresh[fresh.length - 1].msg;
+    useBoard
+      .getState()
+      .showNotice(
+        fresh.length === 1
+          ? `${last.authorName} mentioned you in a comment: "${last.text.slice(0, 80)}"`
+          : `You were mentioned in ${fresh.length} comments (pins with a red dot).`,
+      );
+  }, [unseen]);
+  const mentionedThreads = new Set(unseen.map((m) => m.thread));
+  // Opening a thread counts its mentions as seen.
+  useEffect(() => {
+    if (!openId) return;
+    const ids = mentionsOf(items, myNameNow, me)
+      .filter((m) => m.thread === openId)
+      .map((m) => m.msg.id);
+    if (ids.length) markSeen(ids);
+  }, [openId, items, myNameNow, me]);
 
   // Esc closes the thread.
   useEffect(() => {
@@ -130,7 +201,9 @@ export function Comments() {
         return (
           <button
             key={it.id}
-            className={`comment-pin${it.resolved ? ' comment-pin--resolved' : ''}${openId === it.id ? ' comment-pin--open' : ''}`}
+            className={`comment-pin${it.resolved ? ' comment-pin--resolved' : ''}${openId === it.id ? ' comment-pin--open' : ''}${
+              mentionedThreads.has(it.id) && openId !== it.id ? ' comment-pin--mention' : ''
+            }`}
             data-ui
             style={{ left: p.x, top: p.y }}
             title={`${first?.authorName ?? 'Comment'}: ${first?.text ?? ''}`}
@@ -143,17 +216,32 @@ export function Comments() {
           </button>
         );
       })}
-      {at && <Thread key={openId ?? 'draft'} item={open} at={worldToScreen(at, camera)} readOnly={readOnly} draft={draft} />}
+      {at && <Thread key={openId ?? 'draft'} item={open} at={worldToScreen(at, camera)} readOnly={readOnly} draft={draft} names={names} />}
     </div>
   );
 }
 
-function Thread({ item, at, readOnly, draft }: { item?: Item; at: Vec; readOnly: boolean; draft: Vec | null }) {
+function Thread({ item, at, readOnly, draft, names }: { item?: Item; at: Vec; readOnly: boolean; draft: Vec | null; names: string[] }) {
   const [text, setText] = useState('');
+  const [caret, setCaret] = useState(0);
+  const [pick, setPick] = useState(0);
+  const area = useRef<HTMLTextAreaElement>(null);
+  const typing = mentionQuery(text, caret);
+  const suggestions = typing ? matchNames(names, typing.query) : [];
+  /** Put the picked name in place of the "@…" being typed. */
+  const choose = (name: string) => {
+    if (!typing) return;
+    const next = `${text.slice(0, typing.start)}@${name} ${text.slice(caret)}`;
+    const pos = typing.start + name.length + 2;
+    setText(next);
+    setCaret(pos);
+    setPick(0);
+    requestAnimationFrame(() => area.current?.setSelectionRange(pos, pos));
+  };
   const s = useBoard.getState();
   const close = () => useComments.setState({ openId: null, draft: null });
   const send = () => {
-    post(text, item?.id ?? null, draft);
+    post(text, item?.id ?? null, draft, names);
     setText('');
   };
   return (
@@ -192,7 +280,17 @@ function Thread({ item, at, readOnly, draft }: { item?: Item; at: Vec; readOnly:
               <strong>{m.authorName}</strong>
               <span>{ago(m.at)}</span>
             </div>
-            <div className="comment-msg__text">{m.text}</div>
+            <div className="comment-msg__text">
+              {splitMentions(m.text, m.mentions).map((part, i) =>
+                part.mention ? (
+                  <span key={i} className="comment-mention">
+                    {part.text}
+                  </span>
+                ) : (
+                  part.text
+                ),
+              )}
+            </div>
           </div>
         ))}
       </div>
@@ -200,13 +298,50 @@ function Thread({ item, at, readOnly, draft }: { item?: Item; at: Vec; readOnly:
         <p className="comment-thread__note">View only: you can read comments but not add them.</p>
       ) : (
         <div className="comment-thread__reply">
+          {suggestions.length > 0 && (
+            <div className="mention-list" role="listbox" aria-label="People">
+              {suggestions.map((n, i) => (
+                <button
+                  key={n}
+                  role="option"
+                  aria-selected={i === pick}
+                  className={`mention-list__item${i === pick ? ' is-active' : ''}`}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    choose(n);
+                  }}
+                >
+                  @{n}
+                </button>
+              ))}
+            </div>
+          )}
           <textarea
+            ref={area}
             value={text}
             autoFocus
-            placeholder={item ? 'Reply…' : 'Write a comment…'}
-            onChange={(e) => setText(e.target.value)}
+            placeholder={item ? 'Reply… (type @ to mention someone)' : 'Write a comment… (type @ to mention someone)'}
+            onChange={(e) => {
+              setText(e.target.value);
+              setCaret(e.target.selectionStart ?? e.target.value.length);
+              setPick(0);
+            }}
+            onSelect={(e) => setCaret(e.currentTarget.selectionStart ?? 0)}
             onKeyDown={(e) => {
               e.stopPropagation();
+              // While names are suggested: arrows pick, Enter / Tab take the name.
+              if (suggestions.length) {
+                if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                  e.preventDefault();
+                  setPick((p) => (p + (e.key === 'ArrowDown' ? 1 : suggestions.length - 1)) % suggestions.length);
+                  return;
+                }
+                if ((e.key === 'Enter' && !e.ctrlKey && !e.metaKey) || e.key === 'Tab') {
+                  e.preventDefault();
+                  choose(suggestions[Math.min(pick, suggestions.length - 1)]);
+                  return;
+                }
+              }
               if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) send();
               if (e.key === 'Escape') close();
             }}

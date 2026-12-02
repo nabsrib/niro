@@ -30,6 +30,8 @@ export const TOOL_SHORTCUTS: { tool: Tool; label: string; key: string }[] = [
   { tool: 'connector', label: 'Connector', key: 'L' },
   { tool: 'pen', label: 'Pen', key: 'P' },
   { tool: 'frame', label: 'Frame', key: 'F' },
+  { tool: 'task', label: 'Task card', key: 'D' },
+  { tool: 'code', label: 'Code block', key: 'B' },
   { tool: 'comment', label: 'Comment', key: 'C' },
 ];
 

@@ -14,6 +14,9 @@ export interface SearchHit {
 function textOf(it: Item): string {
   let t = it.text;
   if (it.url) t += `\n${it.url}`;
+  if (it.preview?.description) t += `\n${it.preview.description}`;
+  if (it.tags) t += `\n${it.tags.join(' ')}`;
+  if (it.assignee) t += `\n${it.assignee}`;
   if (it.thread) t += `\n${it.thread.map((m) => m.text).join('\n')}`;
   return t;
 }

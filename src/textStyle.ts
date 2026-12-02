@@ -13,7 +13,7 @@ export type VAlign = 'top' | 'middle' | 'bottom';
 export const FONT_FAMILY = "Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 
 /** Item types that hold text the user types. */
-export const TEXT_TYPES: ItemType[] = ['sticky', 'rect', 'ellipse', 'text'];
+export const TEXT_TYPES: ItemType[] = ['sticky', 'rect', 'ellipse', 'text', 'task'];
 export const hasText = (it: Item | undefined): it is Item => !!it && TEXT_TYPES.includes(it.type);
 
 /** Font sizes offered in the toolbar. */
