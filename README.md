@@ -527,7 +527,8 @@ niro/
 
 ## Contributing
 
-Issues and pull requests are welcome.
+Issues and pull requests are welcome. See **[CONTRIBUTING.md](CONTRIBUTING.md)** for setup, the project's
+rules and how to send a change; issues and pull requests come with templates.
 
 1. Fork the repository and create a branch for your change.
 2. Run `npm install`, then `npm run dev` (and `npm run server` for collaboration features).
@@ -537,6 +538,9 @@ Issues and pull requests are welcome.
 Before changing something, read [How it works](#how-it-works): world vs screen coordinates, the
 store-to-Yjs bridge (keep store updates immutable, never call Yjs from actions) and undo steps
 (`checkpoint()` before an undoable change) matter in most of the code.
+
+Please follow the [Code of Conduct](CODE_OF_CONDUCT.md). Security problems: report them privately as described
+in [SECURITY.md](SECURITY.md). What changed between versions: [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
