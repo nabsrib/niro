@@ -117,8 +117,9 @@ export const HELP_TOPICS: HelpTopic[] = [
     steps: [
       'F, then click or drag; formats like 16:9, A4 and Phone are next to the toolbar.',
       'Moving or copying a frame takes everything inside it along.',
-      'Its toolbar can fit it to its contents, clip what sticks out, hide it from others, stack cards (kanban) or copy a link to it.',
-      'The frames panel (niro menu) lists every frame with a thumbnail.',
+      'Its toolbar can fit it to its contents, clip what sticks out, hide it from others, stack cards (kanban), copy a link to it or export it as an image.',
+      'Focus mode (frame toolbar): dims everything outside the frame while you keep working in it; Esc with nothing selected leaves it.',
+      'The frames panel (grid button in the top-left bar) lists every frame with a live picture: click to go there, drag to reorder the slides, double-click a name to rename it.',
     ],
     tryIt: { label: 'Draw a frame', action: 'frame' },
   },
@@ -129,7 +130,8 @@ export const HELP_TOPICS: HelpTopic[] = [
     what: 'Present frames as full-screen slides, right from the board.',
     steps: [
       'Alt+P (or Present, top right) shows every frame as a slide; arrows or Space move on, Esc ends.',
-      'The slides grid lets you reorder or skip slides; the Slides format makes a slide deck in one row.',
+      'The slides grid lets you reorder or skip slides.',
+      'Slide decks: the Slides format (frame tool) makes a deck, slides in one row. Its bar adds a blank slide; drag a frame onto the deck to insert it, drag slides to reorder, drag one out to remove it.',
       'Bring everyone (presentation controls) makes the people on the board follow you.',
     ],
     tryIt: { label: 'Start presenting', action: 'present' },
@@ -188,12 +190,14 @@ export const HELP_TOPICS: HelpTopic[] = [
   {
     id: 'arrange',
     icon: '🧩',
-    title: 'Groups, align and order',
-    what: 'Keep things together and line them up neatly.',
+    title: 'Selecting, groups, align and order',
+    what: 'Pick things, keep them together and line them up neatly.',
     steps: [
+      'Click to select, Shift+click to add or remove, drag on empty board for a box selection; Ctrl+A selects all.',
+      'While moving, edges and centres snap to nearby items (pink guides) and to equal gaps; hold Alt to move freely.',
       'Ctrl+G groups the selection, Ctrl+Shift+G ungroups. Click a member to select the group; click again to pick one item.',
-      'With two or more selected, the toolbar\'s align button lines them up or spreads them out evenly.',
-      '] brings to front, [ sends to back; arrows nudge (Shift = 10 px); Alt while dragging turns snapping off.',
+      'With two or more selected, the toolbar\'s align button lines them up or spreads them out evenly (one group on its own: its members).',
+      '] brings to front, [ sends to back; arrows nudge (Shift = 10 px). Drag a corner to resize (text scales with shapes); Shift keeps the proportions.',
     ],
   },
   {
@@ -300,8 +304,22 @@ export const HELP_TOPICS: HelpTopic[] = [
     what: 'Edit a board with others live (with the niro server).',
     steps: [
       'Sign in, then Share (top right) to invite people as editors or viewers, or turn on link access.',
-      'Everyone sees each other\'s cursors and selections; click an avatar to follow that person\'s view.',
-      'Owners can let guests (no account) join with just a name; viewers can look, follow and present.',
+      'Everyone sees each other\'s cursors and selections, and "Name is typing…" badges; click an avatar to follow that person\'s view.',
+      'The status by the avatars says Live, Connecting or Offline. Changes made offline are kept and shared when the connection is back; two people changing the same thing at once are merged.',
+      'Owners can let guests (no account) join with just a name; viewers can look, follow, present, export and vote.',
+      'The same board open in two tabs of one browser stays in step, even without the server.',
+    ],
+  },
+  {
+    id: 'account',
+    icon: '🔑',
+    title: 'Your account and settings',
+    what: 'Sign in to keep boards on every device and share them.',
+    steps: [
+      'The account button (top right) signs you in or makes an account (email and password); without the server, boards stay in this browser.',
+      'Account settings: your name and cursor color on shared boards, and your password (changing it signs out your other devices).',
+      'Boards kept with your account show up on every device. When you sign in, boards made in this browser can move into your account, and a browser board you edit while signed in moves in by itself.',
+      'Signing out removes account boards from this browser (they stay on the server); boards only in this browser stay.',
     ],
   },
 ];

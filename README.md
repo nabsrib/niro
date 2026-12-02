@@ -50,8 +50,10 @@
 ## About
 
 niro is an infinite canvas for sticky notes, shapes, images, connectors, freehand drawing, frames and slide decks,
-built with React, TypeScript and Yjs. It works fully in the browser on its own (boards are saved locally,
-no account needed), and a small optional server adds what makes a whiteboard a team tool:
+with diagram kits (flowcharts, UML, database, mind maps, org charts, kanban), a templates gallery, task cards,
+code blocks, embeds and workshop tools (timer, dot voting, private mode, reactions). It is built with React,
+TypeScript and Yjs, works fully in the browser on its own (boards are saved locally, no account needed), and a
+small optional server adds what makes a whiteboard a team tool:
 
 - **Real-time collaboration**: everyone on a board edits at once, sees each other's cursors, selections and
   typing, and can follow someone's view or bring everyone along while presenting.
@@ -62,20 +64,23 @@ no account needed), and a small optional server adds what makes a whiteboard a t
 
 ## Features
 
-### Canvas and items
+### Canvas and getting around
 
 - **Infinite canvas**: wheel to pan, Ctrl/Cmd + wheel or pinch to zoom (5%–800%), right-drag (like Miro),
   Space + drag, middle mouse or the Hand tool to pan; a dotted grid that adapts to the zoom.
-- **Items**: sticky notes, text, rectangles and ellipses (click to place, or drag to size).
-- **Shapes** (like Miro): the Rectangle tool (R) opens a shapes flyout: rectangle, rounded rectangle, pill,
-  triangle, diamond, parallelogram, hexagon, star, arrow, cylinder, document and speech bubble, all with text
-  inside (pill, diamond, parallelogram, document and cylinder are the flowchart shapes). Diagram shapes:
-  **UML class** (name, fields and methods in sections; press Enter twice or type `--` to start a new section;
-  the text shrinks to fit when the box is small),
-  **database table** (first line is the table name in a coloured header, one column per line) and **actor**
-  (stick figure with its name underneath, for use case diagrams). Change a
-  shape later from its toolbar. Connectors meet a shape's real outline (a diamond's corners, a triangle's sides).
-- **Borders** on rectangles, shapes and ellipses: color, width (or none) and pattern (solid, dashed, dotted).
+- **Zoom controls** and fit to content; a **minimap** (button next to them) shows the whole board in small:
+  click or drag on it to jump there.
+- **Help** (the **?** button in the bottom-right corner, the `?` key, or the right-click menu): a **Guide** with
+  a topic for every part of the board (what it is for, how to use it step by step, and a "Try it" button), with a
+  topic finder; and **Shortcuts**, every keyboard shortcut (shows Cmd / Option on a Mac).
+
+### Items and content
+
+- **Sticky notes and text** (N, T): click to place, or drag to size. **Sticky notes from a list**: paste several
+  lines onto the board, or right-click → "Add sticky notes from a list…": one sticky per line in a grid.
+- **Images**: paste a picture (Ctrl+V), drop image files on the board, or use the Image button (I). PNG, JPEG,
+  GIF and WebP up to 10 MB; resizing keeps the picture's shape. Images work like other items: inside frames they
+  move, copy and present with the frame, and they are included in image and JSON exports.
 - **Emoji** (J or the toolbar): pick from reactions, status signs, things and arrows; placed in the middle of
   the view, resized like any item (keeps its shape).
 - **Link cards** (K, or paste a web address): a card with the page's title, picture and description (looked up
@@ -87,12 +92,21 @@ no account needed), and a small optional server adds what makes a whiteboard a t
 - **Code blocks** (B): monospace code with colors for JavaScript, TypeScript, Python, JSON, HTML, CSS, SQL, shell and
   C-like languages; Tab indents.
 - **Tags** on any item (toolbar tag button): colored chips; the search bar filters the board by tag (the rest fades).
-- **Sticky notes from a list**: paste several lines onto the board, or right-click → "Add sticky notes from a
-  list…": one sticky per line in a grid.
 - **Comments** (C): click the board to start a thread; a pin marks it. Click a pin to read and reply
   (Ctrl+Enter), resolve / reopen or delete; drag a pin to move it. Pins keep their size at any zoom and move
   with their frame. Viewers can read comments. Type **@** to mention someone: they get a notice and a red dot on
   the pin until they open it.
+
+### Shapes, diagrams and templates
+
+- **Shapes** (like Miro): the Rectangle tool (R) opens a shapes flyout: rectangle, rounded rectangle, pill,
+  triangle, diamond, parallelogram, hexagon, star, arrow, cylinder, document and speech bubble, all with text
+  inside (pill, diamond, parallelogram, document and cylinder are the flowchart shapes); O for an ellipse. Change
+  a shape later from its toolbar. Connectors meet a shape's real outline (a diamond's corners, a triangle's sides).
+- **Diagram shapes**: **UML class** (name, fields and methods in sections; press Enter twice or type `--` to
+  start a new section; the text shrinks to fit when the box is small), **database table** (first line is the
+  table name in a coloured header, one column per line) and **actor** (stick figure with its name underneath).
+- **Borders** on rectangles, shapes and ellipses: color, width (or none) and pattern (solid, dashed, dotted).
 - **Mind maps and org charts** (M, the toolbar button, or "Start a mind map" on a selected shape): type in the
   central node, then **Tab** adds a child and **Enter** a sibling (Shift+Enter is a new line); an empty new node
   disappears when you press Esc. The map lays itself out: branches on both sides (or only the right, or top-down
@@ -103,46 +117,48 @@ no account needed), and a small optional server adds what makes a whiteboard a t
 - **Kanban columns**: "Stack cards" on a frame's toolbar lines up what is inside it in one tidy column (the
   frame grows to fit); drag a card into another column: a line shows where it will land.
 - **Templates** (toolbar, Shift+T or the niro menu): a gallery of ready-made layouts: flowchart, swimlane
-  flowchart, org chart, mind map, UML class diagram, ER diagram, use case diagram, state diagram, kanban, timeline, retrospective, daily stand-up, brainstorm, SWOT, priority
-  matrix and customer journey map. Click one to add it to the middle of the view (selected, one undo step).
-  **My templates**: select items and use "Save as template" in their toolbar; saved in this browser, with
-  rename and delete in the gallery.
-- **Lock** (toolbar or Ctrl+Shift+L): locked items can be selected, copied and connected to, but not moved,
-  resized, edited or deleted. A locked frame stays put while what is inside stays editable.
-- **Images**: paste a picture (Ctrl+V), drop image files on the board, or use the Image button (I). PNG, JPEG,
-  GIF and WebP up to 10 MB; resizing keeps the picture's shape. Images work like other items: inside frames they
-  move, copy and present with the frame, and they are included in image and JSON exports.
-- **Select and arrange**: click, Shift-click and marquee selection, move, 8-handle resize (sticky notes keep
-  and images keep their shape; Shift locks it for others; dragging a shape's corner scales its text too),
-  duplicate, copy / cut / paste, delete, arrow-key nudge, bring to
+  flowchart, org chart, mind map, UML class diagram, ER diagram, use case diagram, state diagram, kanban,
+  timeline, retrospective, daily stand-up, brainstorm, SWOT, priority matrix and customer journey map. Click one
+  to add it to the middle of the view (selected, one undo step). **My templates**: select items and use "Save as
+  template" in their toolbar; saved in this browser, with rename and delete in the gallery.
+
+### Selecting and arranging
+
+- **Select and arrange**: click, Shift-click and marquee selection, move, 8-handle resize (sticky notes and
+  images keep their shape; Shift locks it for others; dragging a shape's corner scales its text too), duplicate,
+  copy / cut / paste (copied items' text also goes to the system clipboard), delete, arrow-key nudge, bring to
   front / send to back, color palette.
+- **Snapping**: edges and centers line up with nearby items (pink guides), and moving snaps to equal spacing
+  with gap markers. Hold Alt to move freely.
 - **Groups** (Ctrl+G, Ctrl+Shift+G to ungroup, or the selection toolbar): clicking one member selects the whole
   group; click it again to pick just that item. Groups move, copy and align as one block.
 - **Align and distribute** (selection toolbar's align menu or the right-click menu): line items up on their
-  left, centre, right, top, middle or bottom, or spread three or more out evenly. Frames bring their contents.
+  left, centre, right, top, middle or bottom, or spread three or more out evenly. Frames bring their contents;
+  one group selected on its own lines up its members.
 - **Right-click menu**: right-click without dragging (dragging still pans) for copy, cut, paste, duplicate,
   delete, order, group, lock, align, save as template and export; on the board: paste here, a sticky note here,
-  templates, select all, zoom to fit and search.
-- **Search** (Ctrl+F): finds text in stickies, shapes, text, frame titles, link cards, comments and line labels
-  anywhere on the board; every hit is outlined, Enter / Shift+Enter (or ↓ / ↑) glide to the next / previous one.
-- **Snapping**: edges and centers line up with nearby items (pink guides), and moving snaps to equal spacing
-  with gap markers. Hold Alt to move freely.
+  sticky notes from a list, templates, select all, zoom to fit, search and help.
+- **Search** (Ctrl+F): finds text in stickies, shapes, text, frame titles, link cards, comments, line labels,
+  tags and assignees anywhere on the board; every hit is outlined, Enter / Shift+Enter (or ↓ / ↑) glide to the
+  next / previous one; filter the board by tag under the search box.
+- **Lock** (toolbar or Ctrl+Shift+L): locked items can be selected, copied and connected to, but not moved,
+  resized, edited or deleted. A locked frame stays put while what is inside stays editable.
 - **Undo / redo**: 200 steps; undo only reverts your own changes, never someone else's.
-- **Zoom controls** and fit to content; a **minimap** (button next to them) shows the whole board in small:
-  click or drag on it to jump there.
-- **Workshop tools** (stopwatch button on the toolbar), shared with everyone on the board. Whoever starts a
-  timer, a vote or private mode runs it (they or the board owner change or end it; the rest take part):
-  **timer** (1–15 minutes or your own, pause, +1 min, stop; a chime at zero that each person can mute);
-  **dot voting** like Miro's (a question; vote on sticky notes, everything, or only the selected items / frames;
+
+### Workshop tools
+
+Open them with the stopwatch button on the toolbar; they are shared with everyone on the board. Whoever starts a
+timer, a vote or private mode runs it (they or the board owner change or end it; everyone else takes part).
+
+- **Timer**: 1–15 minutes or your own; pause, +1 min, stop; a chime at zero that each person can mute.
+- **Dot voting** (like Miro's): a question; vote on sticky notes, everything, or only the selected items / frames;
   votes per person; one or several per item; a time limit that ends it by itself; results for everyone or the
-  facilitator first). Everyone gets a notice, votable items are outlined, votes stay hidden until the end, then
+  facilitator first. Everyone gets a notice, votable items are outlined, votes stay hidden until the end, then
   badges and a ranked list show the results. A **voting box** lists every idea as a card (+ / − votes, click to
   go there, drag onto the board for a copy, add a new idea in the blank field). **Viewers can vote too** (their
-  votes go through the server); **private mode** (what anyone adds stays covered for the others
-  until "Reveal everything") and **reactions** (emoji that float up on everyone's screen).
-- **Help** (the **?** button in the bottom-right corner, the `?` key, or the right-click menu): a **Guide** with
-  a topic for every part of the board (what it is for, how to use it step by step, and a "Try it" button), with a
-  topic finder; and **Shortcuts**, every keyboard shortcut (shows Cmd / Option on a Mac).
+  votes go through the server).
+- **Private mode**: what anyone adds stays covered for the others until "Reveal everything".
+- **Reactions**: emoji that float up on everyone's screen with your name.
 
 ### Text
 
@@ -165,8 +181,9 @@ no account needed), and a small optional server adds what makes a whiteboard a t
 - **Line style**: start and end shapes (none, arrow, open arrow, dot, diamond, bar; UML hollow triangle for
   "inherits" and hollow diamond for "has"; database crow's feet: exactly one, zero or one, many, one or many,
   zero or many) and pattern (solid, dashed, dotted) from the line's toolbar, plus color and width.
-  **End labels**: small text at each end (like `1`, `*` or `0..1`), typed in the two boxes of a line's toolbar. Dragged bend points snap to their neighbours
-  (straight across or up and down) and to nearby shapes, with pink guides; hold Alt to move freely.
+- **End labels**: small text at each end (like `1`, `*` or `0..1`), typed in the two boxes of a line's toolbar.
+- **Bend snapping**: dragged bend points snap to their neighbours (straight across or up and down) and to nearby
+  shapes, with pink guides; hold Alt to move freely.
 - **Labels**: double-click a connector to type a label that follows the line; drag it along the line, set its
   size and color.
 
@@ -225,8 +242,8 @@ no account needed), and a small optional server adds what makes a whiteboard a t
 - **Sharing**: invite people by email as editor or viewer, change roles, remove people, and set the link to
   only invited people, anyone with the link can view, or anyone with the link can edit.
 - **Guests**: owners can let people without an account use the link; guests join with just a name.
-- **View only**: viewers can look around, follow, present and export, but nothing changes (the server
-  enforces it too).
+- **View only**: viewers can look around, follow, present, export and vote, but nothing else changes (the
+  server enforces it too).
 
 ### Performance
 
@@ -339,7 +356,9 @@ On a Mac, use Cmd instead of Ctrl and Option instead of Alt.
                    └──────── changes ◄────────┤── other tabs (BroadcastChannel)
                                               └── niro server (Hocuspocus over WebSocket)
                                                     ├── board files  server/data/<id>.ydoc
-                                                    └── SQLite        accounts, boards, sharing
+                                                    ├── SQLite        accounts, boards, sharing
+                                                    └── web API       /api: accounts, boards, pictures,
+                                                                      link previews, votes
 ```
 
 - **Rendering**: items are DOM elements in one "world" layer moved by a single CSS `translate() scale()`;
@@ -349,6 +368,9 @@ On a Mac, use Cmd instead of Ctrl and Option instead of Alt.
   writes only what changed into a **Yjs** document; changes from other tabs or people come back the same way.
   Each item is its own shared map, so a move and a recolor made at the same moment both survive.
 - **Undo**: a Yjs `UndoManager` that records only your own changes.
+- **Board-wide settings and sessions** (board color and grid, timer, votes, private mode) live in a separate
+  shared map of the same Yjs document, so they sync and save with the board but are never undo steps.
+  Presence (cursors, selections, reactions) is Yjs awareness and never saved.
 - **Server**: one Node process. [Hocuspocus](https://tiptap.dev/docs/hocuspocus) syncs the Yjs documents and
   presence; [Better Auth](https://better-auth.com) handles accounts; board ownership, members and link
   access live in SQLite (`node:sqlite`). Every live connection is checked against your role, and viewers get
@@ -364,14 +386,17 @@ niro/
 │   ├── auth.mjs            accounts and guests (Better Auth)
 │   ├── boards.mjs          boards, members, link / guest access, /api/boards
 │   ├── me.mjs              your settings (color), /api/me
-│   └── assets.mjs          picture files of image items, /api/assets
+│   ├── assets.mjs          picture files of image items, /api/assets
+│   └── links.mjs           link card previews (title, picture, description), /api/link-preview
 ├── src/
-│   ├── collab/             Yjs document, store bridge, undo, tab sync, server connection, presence
-│   ├── components/         canvas, items, toolbars, dialogs, presenter, presence UI
+│   ├── collab/             Yjs document, store bridge, undo, tab sync, server connection, presence,
+│   │                       shared board settings and sessions
+│   ├── components/         canvas, items, toolbars, dialogs, presenter, presence, workshop, help
 │   ├── store.ts            board state and actions
 │   ├── boards.ts           boards list, saving, accounts' boards, links
 │   ├── account.ts          sign up / in / out, guests, settings
-│   └── *.ts                pure logic: geometry, connectors, snapping, frames, culling, pen, export…
+│   └── *.ts                pure logic: geometry, connectors, shapes, trees, snapping, frames, culling,
+│                           templates, search, export…
 ├── index.html              loading screen
 └── vite.config.ts          dev server; forwards /api and /collab to the niro server
 ```
@@ -420,7 +445,9 @@ niro/
 - `src/templateActions.ts`: adding a template to the board, My templates (save the selection, rename, delete)
 - `src/components/TemplatesDialog.tsx`: templates gallery with thumbnails
 - `src/emoji.ts`, `src/components/EmojiPicker.tsx`: emoji list, placing, picker
-- `src/links.ts`: link cards (addresses, adding, title lookup); `server/links.mjs`: `/api/link-preview` (public addresses only)
+- `src/links.ts`: link cards and embeds (addresses, adding, previews, `embedUrl`); `server/links.mjs`: `/api/link-preview` (title, picture, description; public addresses only)
+- `src/helpTopics.ts`: the help guide's topics
+- `server/index.mjs` also answers `/api/votes/<board>` (votes from viewers)
 - `src/components/Comments.tsx`: comment pins and threads
 - `src/identity.ts`: who "I" am (account id or this browser's id) for hidden frames and comments
 - `src/assets.ts`: picture files of image items (random ids, kept in the browser and on the server)
@@ -469,6 +496,9 @@ niro/
 | Accounts, sessions, boards, members, settings | `server/data/niro.sqlite` (passwords only as secure hashes) |
 | Pictures of image items | The browser's IndexedDB, and `server/data/assets/` for boards kept with an account |
 | Session signing secret | `server/data/auth-secret.txt` (or `BETTER_AUTH_SECRET`); keep it private |
+| Board color / grid, timer, votes, private mode | Inside the board itself (its Yjs document), so wherever the board is |
+| Board pictures for All boards, My templates | That browser's IndexedDB (`thumb:<id>`, `templates`) |
+| Small preferences (minimap open, timer sound, seen @mentions) | That browser's localStorage |
 
 `server/data/` is git-ignored. Back it up to keep shared boards and accounts.
 
@@ -478,8 +508,6 @@ niro/
 - [x] Rich text, image and JSON export / import, multiple boards
 - [x] Real-time collaboration: Yjs, server, presence, follow, conflict fixes
 - [x] Accounts, boards with your account, sharing, view only, guests, account settings
-- [ ] HTTPS and a production setup, before putting niro on the internet
-- [ ] Level of detail when zoomed far out, and a spatial index for 50k+ items
 - [x] Images (paste, drop, button), bending lines, line patterns and end shapes
 - [x] More shapes, borders, frame background and fit to contents, frames panel
 - [x] Emoji, link cards, comments, lock, clip / hide frames, frame links, bend snapping
@@ -489,9 +517,12 @@ niro/
 - [x] Groups, align and distribute, right-click menu, search (Ctrl+F)
 - [x] Workshop tools (timer, voting, private mode, reactions), boards dashboard, board look, PDF export, minimap
 - [x] Content items: embeds, task cards, code blocks, link previews; tags and tag filter, stickies from a list, @mentions, kanban insertion line
-- [ ] Big sets: tables, sequence diagrams, board history, icon library
-- [ ] More diagram kits: sequence diagrams, tables
-- [ ] Boards dashboard with thumbnails
+- [ ] Tables (a grid item you can type in)
+- [ ] Sequence diagrams (lifelines and messages)
+- [ ] Board history (see and restore earlier versions)
+- [ ] Icon library (searchable icons, including architecture icons)
+- [ ] HTTPS and a production setup, before putting niro on the internet
+- [ ] Level of detail when zoomed far out, and a spatial index for 50k+ items
 - [ ] Typing together in one item (letter-by-letter merging)
 
 ## Contributing

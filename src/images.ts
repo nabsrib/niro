@@ -127,15 +127,24 @@ export function requestPaste() {
   }, 80);
 }
 
-/**
- * Put on the system clipboard when niro items are copied, so a later paste
- * knows the niro clipboard is newer than any text copied before it.
- */
-export const NIRO_CLIP_MARK = '[niro items]';
+/** What niro put on the system clipboard at its last copy (see `markNiroCopy`), or null. */
+let lastCopyText: string | null = null;
 
-/** After copying niro items: mark the system clipboard (ignored if the browser refuses). */
+/**
+ * After copying niro items: put their text on the system clipboard (one item
+ * per line), so pasting into another app gives the words, and remember it, so a
+ * paste back into niro that brings exactly this text pastes the items
+ * themselves (not stickies made from the lines). Items without text put a short
+ * marker there instead. Ignored if the browser refuses.
+ */
 export function markNiroCopy() {
-  void navigator.clipboard?.writeText(NIRO_CLIP_MARK).catch(() => {});
+  const s = useBoard.getState();
+  const text = s.selected
+    .map((id) => s.items[id]?.text?.trim() || s.items[id]?.url || '')
+    .filter(Boolean)
+    .join('\n');
+  lastCopyText = text || '[niro items]';
+  void navigator.clipboard?.writeText(lastCopyText).catch(() => {});
 }
 
 export function onPasteEvent(e: ClipboardEvent) {
@@ -149,13 +158,18 @@ export function onPasteEvent(e: ClipboardEvent) {
   // A copied web address (starting with http:// or https://) becomes a link card.
   const pasted = (e.clipboardData?.getData('text/plain') ?? '').trim();
   const link = files.length || !/^https?:\/\//i.test(pasted) ? null : normalizeUrl(pasted);
-  if (files.length) {
+  // The text niro itself put there when items were copied: paste those items.
+  const fromNiro = !files.length && lastCopyText !== null && pasted === lastCopyText.trim();
+  if (fromNiro) {
+    e.preventDefault();
+    useBoard.getState().paste();
+  } else if (files.length) {
     e.preventDefault();
     void addImageFiles(files);
   } else if (link) {
     e.preventDefault();
     void addLinkCard(link);
-  } else if (pasted !== NIRO_CLIP_MARK && isList(pasted)) {
+  } else if (isList(pasted)) {
     // A list of lines (copied from notes, a document, a spreadsheet column): one sticky per line.
     e.preventDefault();
     addStickiesFromText(pasted);
