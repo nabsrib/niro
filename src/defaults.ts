@@ -1,0 +1,30 @@
+import type { Item, ItemType } from './types';
+import { uid } from './geometry';
+
+type Template = Omit<Item, 'id' | 'x' | 'y'>;
+
+export const ITEM_DEFAULTS: Record<ItemType, Template> = {
+  sticky: { type: 'sticky', w: 200, h: 200, fill: '#FFF9B1', color: '#1a1a1a', text: '', fontSize: 20 },
+  rect: { type: 'rect', w: 200, h: 120, fill: '#FFFFFF', color: '#1a1a1a', text: '', fontSize: 18 },
+  ellipse: { type: 'ellipse', w: 160, h: 160, fill: '#FFFFFF', color: '#1a1a1a', text: '', fontSize: 18 },
+  text: { type: 'text', w: 240, h: 34, fill: 'transparent', color: '#1a1a1a', text: '', fontSize: 24 },
+  frame: { type: 'frame', w: 640, h: 360, fill: '#FFFFFF', color: '#1a1a1a', text: 'Frame', fontSize: 14 },
+  // Pen strokes are built from the drawn points (see pen.ts); these are fallbacks.
+  // Images are sized from the picture (images.ts); these are fallbacks.
+  image: { type: 'image', w: 320, h: 240, fill: 'transparent', color: '#1a1a1a', text: '', fontSize: 14 },
+  emoji: { type: 'emoji', w: 96, h: 96, fill: 'transparent', color: '#1a1a1a', text: '👍', fontSize: 80 },
+  link: { type: 'link', w: 320, h: 96, fill: '#FFFFFF', color: '#1a1a1a', text: '', fontSize: 16 },
+  // Task cards: the title is the text; status, due date and assignee are fields.
+  task: { type: 'task', w: 260, h: 120, fill: '#FFFFFF', color: '#1a1a1a', text: '', fontSize: 16, status: 'todo' },
+  // Code blocks: dark, monospace, colored by language.
+  code: { type: 'code', w: 420, h: 220, fill: '#1E1E2E', color: '#E6E6F0', text: '', fontSize: 14, lang: 'javascript' },
+  // Comment pins are drawn in screen space (Comments.tsx); their box is just the pin's spot.
+  comment: { type: 'comment', w: 1, h: 1, fill: 'transparent', color: '#1a1a1a', text: '', fontSize: 14 },
+  path: { type: 'path', w: 1, h: 1, fill: 'transparent', color: '#1a1a1a', text: '', fontSize: 14, points: [0, 0, 1, 1], strokeWidth: 3 },
+};
+
+/** Create an item of `type` centered on world point (cx, cy). */
+export function makeItem(type: ItemType, cx: number, cy: number): Item {
+  const t = ITEM_DEFAULTS[type];
+  return { ...t, id: uid(), x: cx - t.w / 2, y: cy - t.h / 2 };
+}
