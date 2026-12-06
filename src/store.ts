@@ -29,6 +29,7 @@ import { alignDeltas, arrangeUnits, distributeDeltas, expandGroups, remapGroups,
 import {
   BRANCH_COLORS,
   collapsedHidden,
+  detachBranch,
   isTreeRoot,
   layoutTree,
   nodeSide,
@@ -190,6 +191,8 @@ export interface BoardState {
   toggleCollapse(id: string): void;
   /** Change how the tree `rootId` is laid out (mind map, right only, org chart). One undo step. */
   setTreeLayout(rootId: string, layout: TreeLayout): void;
+  /** Detach mind map node `id` with its branch: it becomes a map of its own. One undo step. */
+  detachNode(id: string): void;
   /** Move tree node `id` (with its branch) under `parentId` (no history: part of the drag). */
   reparentNode(id: string, parentId: string): boolean;
   setTreeDrop(id: string | null): void;
@@ -745,6 +748,22 @@ export const useBoard = create<BoardState>()((set, get) => ({
         });
     }
     s.updateItems(patches);
+    get().layoutDecks();
+  },
+  detachNode: (id) => {
+    const s = get();
+    if (s.readOnly || s.items[id]?.locked) return;
+    const p = detachBranch(id, s.items, s.connectors);
+    if (!p) return;
+    s.checkpoint();
+    set((st) => {
+      const items = { ...st.items };
+      for (const k in p.items) if (items[k]) items[k] = { ...items[k], ...p.items[k] };
+      const connectors = { ...st.connectors };
+      for (const cid of p.drop) delete connectors[cid];
+      return { items, connectors, selected: [id] };
+    });
+    // Both maps lay themselves out again.
     get().layoutDecks();
   },
   reparentNode: (id, parentId) => {

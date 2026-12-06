@@ -157,7 +157,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     id: 'templates',
     icon: '📋',
     title: 'Templates',
-    what: 'Ready-made layouts: flowcharts, mind maps, UML, kanban, retros, SWOT and more.',
+    what: 'Ready-made layouts: flowcharts, mind maps, UML, sequence diagrams, kanban, story maps, retros, SWOT, Business Model Canvas, personas, wireframes and more.',
     steps: [
       'Shift+T (or the toolbar button) opens the gallery; click a template to add it to the middle of the view.',
       'Templates are ordinary items: change anything; Ctrl+Z removes the whole template.',
@@ -176,6 +176,8 @@ export const HELP_TOPICS: HelpTopic[] = [
       'Fold a branch with the – on a node\'s edge (+N brings it back).',
       'Drag a node past its siblings to reorder it, or onto another node to move its branch there.',
       'The node\'s toolbar switches between both sides, right side only and org chart (top-down).',
+      'With a node selected, the arrow keys move to the next node: outward to a child, back to its parent, up / down to its siblings (org chart: down / up, left / right).',
+      'Detach (node toolbar or right-click) makes a node and its branch a map of their own, placed a little apart.',
     ],
     tryIt: { label: 'Start a mind map', action: 'mindmap' },
   },

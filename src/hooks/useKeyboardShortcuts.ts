@@ -10,6 +10,20 @@ import { toggleTemplates } from '../components/TemplatesDialog';
 import { openSearch } from '../components/SearchBar';
 import { tableKeyDown } from '../tableActions';
 import { toggleIconPanel } from '../iconActions';
+import { treeNeighbor } from '../trees';
+import { glideTo } from '../cameraGlide';
+
+/** Pan (without zooming) so item `id` is on screen, if it isn't already. */
+function revealItem(id: string) {
+  const { items, camera: c, viewport: v } = useBoard.getState();
+  const it = items[id];
+  if (!it) return;
+  const x = it.x * c.z + c.x;
+  const y = it.y * c.z + c.y;
+  const margin = 60;
+  if (x >= margin && y >= margin && x + it.w * c.z <= v.w - margin && y + it.h * c.z <= v.h - margin) return;
+  glideTo({ z: c.z, x: v.w / 2 - (it.x + it.w / 2) * c.z, y: v.h / 2 - (it.y + it.h / 2) * c.z }, v);
+}
 
 /**
  * Start a mind map: the one selected shape becomes its central node, else a new
@@ -201,6 +215,17 @@ export function useKeyboardShortcuts() {
         case 'ArrowRight': {
           if (!s.selected.length) return;
           e.preventDefault();
+          // One mind map node selected: arrows move to the next node (Shift+arrows still nudge).
+          const node = s.selected.length === 1 ? s.items[s.selected[0]] : undefined;
+          if (node?.tree && !e.shiftKey) {
+            const dir = e.key === 'ArrowUp' ? 'up' : e.key === 'ArrowDown' ? 'down' : e.key === 'ArrowLeft' ? 'left' : 'right';
+            const next = treeNeighbor(s.items, node.id, dir);
+            if (next) {
+              s.setSelected([next]);
+              revealItem(next);
+            }
+            return;
+          }
           const dx = e.key === 'ArrowLeft' ? -nudge : e.key === 'ArrowRight' ? nudge : 0;
           const dy = e.key === 'ArrowUp' ? -nudge : e.key === 'ArrowDown' ? nudge : 0;
           s.nudge(s.selected, dx, dy);

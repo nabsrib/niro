@@ -78,6 +78,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { label: 'Add a child node (selected or while typing)', combos: [['Tab']] },
       { label: 'Add a sibling node (while typing)', combos: [['Enter']] },
       { label: 'New line inside a node', combos: [['Shift', 'Enter']] },
+      { label: 'Go to the next node (a node selected)', combos: [['Arrows']] },
     ],
   },
   {

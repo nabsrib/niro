@@ -1,10 +1,11 @@
-import type { ArrowHead, Connector, ConnectorStyle, Endpoint, Item, ItemType, LifelineHead, LineDash, MessageKind, ShapeKind, Side, Vec } from './types';
+import type { ArrowHead, Connector, ConnectorStyle, Endpoint, Item, ItemType, LifelineHead, LineDash, MessageKind, ShapeKind, Side, TableCell, Vec } from './types';
 import type { BoardContent } from './boardFile';
 import { ITEM_DEFAULTS } from './defaults';
 import { CONNECTOR_DEFAULTS } from './connectors';
 import { isTreeRoot, layoutTree } from './trees';
 import { layoutStack } from './frames';
 import { messagePatch } from './sequence';
+import { tableText } from './tables';
 
 /**
  * Built-in templates (like Miro's): ready-made layouts of ordinary items and
@@ -13,13 +14,14 @@ import { messagePatch } from './sequence';
  * everything fresh ids and centres it on the view, as one undo step.
  */
 
-export type TemplateCategory = 'diagrams' | 'planning' | 'meetings' | 'strategy';
+export type TemplateCategory = 'diagrams' | 'planning' | 'meetings' | 'strategy' | 'design';
 
 export const TEMPLATE_CATEGORIES: { id: TemplateCategory; label: string }[] = [
   { id: 'diagrams', label: 'Diagrams' },
   { id: 'planning', label: 'Planning' },
   { id: 'meetings', label: 'Meetings' },
   { id: 'strategy', label: 'Strategy and research' },
+  { id: 'design', label: 'Design and UX' },
 ];
 
 export interface TemplateDef {
@@ -480,6 +482,165 @@ function journeyMap(): BoardContent {
   return b.done();
 }
 
+/** User story map: activities (the backbone) over their steps, then release slices of stories. */
+function storyMap(): BoardContent {
+  const b = new Builder();
+  const left = 200;
+  const col = 200;
+  const activities: [string, string[]][] = [
+    ['Sign up', ['Enter email', 'Confirm the account']],
+    ['Create a board', ['Pick a template', 'Add stickies']],
+    ['Work together', ['Invite people', 'Comment']],
+    ['Share the result', ['Export a PDF', 'Send a link']],
+  ];
+  const steps = activities.flatMap(([, s]) => s);
+  const width = steps.length * col;
+  b.text(0, -130, 900, 'User story map', 36, { bold: true });
+  b.link({ x: left, y: -40 }, { x: left + width - 20, y: -40 }, { style: 'straight', label: 'User journey', stroke: GREY_TEXT });
+  b.text(0, 55, 180, 'Activities', 20, { bold: true, color: GREY_TEXT });
+  b.text(0, 255, 180, 'Steps', 20, { bold: true, color: GREY_TEXT });
+  activities.forEach(([name, s], i) => {
+    const x = left + activities.slice(0, i).reduce((n, [, st]) => n + st.length, 0) * col;
+    b.sticky(x, 0, name, '#FFB36B', s.length * col - 20, 150);
+  });
+  steps.forEach((s, j) => b.sticky(left + j * col, 200, s, '#FFF9B1', 180, 150));
+  const releases: [string, string, (string | null)[]][] = [
+    ['Release 1: MVP', '#F2F6FF', ['Email + password', 'Email link', '3 templates', 'Sticky colors', 'Invite by link', null, 'PNG export', null]],
+    ['Release 2', '#F7F7FA', ['Sign in with Google', null, 'All templates', null, 'Roles', '@mentions', 'PDF export', 'Share to chat']],
+  ];
+  releases.forEach(([title, fill, stories], r) => {
+    const y = 420 + r * 330;
+    b.frame(left - 20, y, width + 20, 290, title, fill);
+    stories.forEach((st, j) => st && b.sticky(left + j * col, y + 40, st, '#A6CCF5', 180, 110));
+  });
+  return b.done();
+}
+
+/** A user persona: who they are, a quote, goals, frustrations, needs, behaviours and tools. */
+function persona(): BoardContent {
+  const b = new Builder();
+  b.frame(0, 0, 1120, 700, 'Persona');
+  b.item('icon', 120, 50, 120, 120, { icon: 'user', color: '#4262FF' });
+  b.text(40, 190, 320, 'Alex Morgan', 32, { bold: true, align: 'center' });
+  b.text(40, 240, 320, 'Product designer · 32 · Berlin', 18, { color: GREY_TEXT, align: 'center' });
+  b.sticky(40, 300, '“I want my team to see the same plan, without another meeting.”', '#FFF9B1', 320, 170);
+  b.shape('rect', 40, 500, 320, 160, 'Leads design at a 40-person startup. Works from home two days a week. Lives in Figma, Slack and the calendar.', '#F3F4F8', {
+    align: 'left',
+    valign: 'top',
+    borderWidth: 0,
+    fontSize: 16,
+  });
+  const card = (x: number, y: number, w: number, h: number, title: string, body: string, fill: string) => {
+    b.text(x, y, w, title, 20, { bold: true });
+    b.shape('rect', x, y + 38, w, h - 38, body, fill, { align: 'left', valign: 'top', borderWidth: 0, fontSize: 16 });
+  };
+  card(400, 40, 330, 200, '🎯 Goals', '• Plan sprints in one place\n• Get feedback early\n• Spend less time in meetings', '#EEF8E8');
+  card(760, 40, 330, 200, '😤 Frustrations', '• Feedback spread over many tools\n• Old versions of files\n• Long review calls', '#FFE9E9');
+  card(400, 270, 330, 200, '🧩 Needs', '• One board the whole team uses\n• Comments next to the work\n• Clear who does what', '#E8F1FD');
+  card(760, 270, 330, 200, '🔁 Behaviours', '• Checks the board every morning\n• Sketches before designing\n• Shares links, not files', '#F3EDFB');
+  b.text(400, 500, 690, '🧰 Tools they use', 20, { bold: true });
+  (['laptop', 'smartphone', 'message', 'calendar', 'spreadsheet', 'video'] as const).forEach((icon, i) => {
+    const names = { laptop: 'Laptop', smartphone: 'Phone', message: 'Chat', calendar: 'Calendar', spreadsheet: 'Sheets', video: 'Calls' };
+    b.item('icon', 410 + i * 110, 550, 56, 56 + 12 * 1.6, { icon, text: names[icon], color: '#1A1A1A', fontSize: 12 });
+  });
+  return b.done();
+}
+
+/** Business Model Canvas: the nine building blocks of a business, each with its question. */
+function businessModelCanvas(): BoardContent {
+  const b = new Builder();
+  const W = 300;
+  const top = 700;
+  const block = (x: number, y: number, w: number, h: number, title: string, question: string, icon: string) => {
+    const rich = [{ text: title, bold: true }, { text: `\n${question}`, color: GREY_TEXT, size: 14 }];
+    b.shape('rect', x, y, w, h, `${title}\n${question}`, '#FFFFFF', { border: '#C4C8D4', borderWidth: 1.5, align: 'left', valign: 'top', fontSize: 18, rich });
+    b.item('icon', x + w - 52, y + 14, 34, 34, { icon, color: '#9A9AA6' });
+  };
+  b.text(0, -90, 900, 'Business Model Canvas', 36, { bold: true });
+  block(0, 0, W, top, 'Key partners', 'Who helps you? Which suppliers and partners do you need?', 'users');
+  block(W, 0, W, top / 2, 'Key activities', 'What do you do every day to deliver your value?', 'settings');
+  block(W, top / 2, W, top / 2, 'Key resources', 'What do you need: people, money, technology?', 'package');
+  block(W * 2, 0, W, top, 'Value propositions', 'What problem do you solve? Why do customers choose you?', 'gift');
+  block(W * 3, 0, W, top / 2, 'Customer relationships', 'How do you win, keep and grow customers?', 'message');
+  block(W * 3, top / 2, W, top / 2, 'Channels', 'How do you reach customers and deliver to them?', 'send');
+  block(W * 4, 0, W, top, 'Customer segments', 'Who are your most important customers?', 'target');
+  block(0, top, W * 2.5, 300, 'Cost structure', 'What are your biggest costs? Which activities and resources cost most?', 'wallet');
+  block(W * 2.5, top, W * 2.5, 300, 'Revenue streams', 'What do customers pay for, how, and how much?', 'coins');
+  b.text(0, top + 320, 900, 'Add a sticky note to each block: one idea per sticky.', 16, { color: GREY_TEXT });
+  return b.done();
+}
+
+/** Wireframe kit: a phone screen, a desktop page and loose parts (buttons, fields, toggles…) to copy. */
+function wireframeKit(): BoardContent {
+  const b = new Builder();
+  const grey = '#E4E6EE';
+  const line = { border: '#C4C8D4', borderWidth: 1.5 };
+  const hint = '#8A8A96';
+  const flat = { borderWidth: 0 };
+  // A phone screen.
+  b.frame(0, 0, 390, 844, 'Phone screen');
+  b.shape('rect', 0, 0, 390, 64, 'Screen title', '#F3F4F8', { ...flat, bold: true, fontSize: 18 });
+  b.shape('rect', 24, 88, 342, 180, '', grey, flat);
+  b.item('icon', 175, 158, 40, 40, { icon: 'image', color: hint });
+  b.text(24, 290, 342, 'A big headline', 26, { bold: true });
+  [342, 320, 250].forEach((w, i) => b.shape('rect', 24, 340 + i * 20, w, 10, '', grey, flat));
+  b.shape('rect', 24, 420, 342, 48, 'Email', '#FFFFFF', { ...line, align: 'left', textColor: hint, fontSize: 16 });
+  b.shape('rect', 24, 490, 22, 22, '', '#FFFFFF', { border: '#1A1A1A', borderWidth: 1.5 });
+  b.text(56, 487, 300, 'Remember me', 16);
+  b.shape('round', 24, 540, 342, 52, 'Continue', '#1A1A1A', { ...flat, bold: true, fontSize: 18 });
+  b.text(24, 612, 342, 'Forgot your password?', 16, { color: '#4262FF', align: 'center' });
+  b.shape('rect', 0, 780, 390, 64, '', '#F3F4F8', flat);
+  (['home', 'search', 'bell', 'user'] as const).forEach((icon, i) => b.item('icon', 40 + i * 90, 796, 32, 32, { icon, color: '#1A1A1A' }));
+  // A desktop page.
+  const X = 480;
+  b.frame(X, 0, 1000, 640, 'Desktop page');
+  b.shape('rect', X, 0, 1000, 60, '', '#F3F4F8', flat);
+  b.text(X + 24, 16, 120, 'Logo', 20, { bold: true });
+  b.text(X + 220, 18, 400, 'Home      Product      Pricing', 16);
+  b.shape('round', X + 856, 12, 120, 36, 'Sign up', '#4262FF', { ...flat, bold: true, fontSize: 14 });
+  b.shape('rect', X, 60, 200, 580, 'Dashboard\nProjects\nTeam\nSettings', '#FAFAFC', { ...flat, align: 'left', valign: 'top', fontSize: 16 });
+  b.text(X + 232, 84, 600, 'Dashboard', 28, { bold: true });
+  [0, 1, 2].forEach((i) =>
+    b.shape('rect', X + 232 + i * 250, 140, 230, 150, `Card ${i + 1}\nA short description`, '#FFFFFF', { border: '#E2E2E8', borderWidth: 1.5, align: 'left', valign: 'top', fontSize: 16 }),
+  );
+  const rows = ['r1', 'r2', 'r3'];
+  const cols = ['c1', 'c2', 'c3'];
+  const cells: Record<string, TableCell> = {
+    'r1:c1': { text: 'Page' },
+    'r1:c2': { text: 'Status' },
+    'r1:c3': { text: 'Owner' },
+    'r2:c1': { text: 'Homepage' },
+    'r2:c2': { text: 'Done' },
+    'r2:c3': { text: 'Alex' },
+    'r3:c1': { text: 'Checkout' },
+    'r3:c2': { text: 'Doing' },
+    'r3:c3': { text: 'Sam' },
+  };
+  b.item('table', X + 232, 320, 740, 132, { rows, cols, colW: [300, 220, 220], rowH: [44, 44, 44], cells, text: tableText(rows, cols, cells) });
+  // Loose parts to copy.
+  const Y = 920;
+  b.text(0, Y - 60, 600, 'Parts to copy', 24, { bold: true });
+  b.shape('round', 0, Y, 140, 44, 'Button', '#4262FF', { ...flat, bold: true, fontSize: 16 });
+  b.shape('round', 160, Y, 140, 44, 'Cancel', '#FFFFFF', { ...line, fontSize: 16 });
+  b.shape('rect', 320, Y - 2, 240, 48, 'Placeholder', '#FFFFFF', { ...line, align: 'left', textColor: hint, fontSize: 16 });
+  b.shape('rect', 580, Y - 2, 220, 48, 'Choose…', '#FFFFFF', { ...line, align: 'left', fontSize: 16 });
+  b.item('icon', 766, Y + 10, 24, 24, { icon: 'chevron-down', color: '#1A1A1A' });
+  b.shape('pill', 830, Y + 7, 56, 30, '', '#4262FF', flat);
+  b.item('ellipse', 858, Y + 10, 24, 24, { fill: '#FFFFFF', borderWidth: 0 });
+  b.shape('rect', 910, Y + 11, 22, 22, '✓', '#4262FF', { ...flat, fontSize: 14, bold: true });
+  b.item('ellipse', 950, Y - 2, 48, 48, { text: 'AM', fill: '#A6CCF5', borderWidth: 0, fontSize: 16 });
+  b.shape('rect', 0, Y + 80, 360, 48, 'Search', '#FFFFFF', { ...line, align: 'left', textColor: hint, fontSize: 16 });
+  b.item('icon', 326, Y + 92, 24, 24, { icon: 'search', color: hint });
+  ['Tab one', 'Tab two', 'Tab three'].forEach((t, i) =>
+    b.shape('rect', 400 + i * 130, Y + 80, 130, 48, t, '#FFFFFF', { ...flat, fontSize: 16, bold: i === 0, textColor: i === 0 ? '#1A1A1A' : hint }),
+  );
+  b.shape('rect', 400, Y + 124, 130, 4, '', '#4262FF', flat);
+  b.shape('rect', 0, Y + 160, 400, 220, 'Delete this page?\n\nThis can’t be undone.', '#FFFFFF', { ...line, align: 'left', valign: 'top', fontSize: 16 });
+  b.shape('round', 140, Y + 316, 110, 40, 'Cancel', '#FFFFFF', { ...line, fontSize: 14 });
+  b.shape('round', 266, Y + 316, 110, 40, 'Delete', '#E5383B', { ...flat, bold: true, fontSize: 14 });
+  return b.done();
+}
+
 export const TEMPLATES: TemplateDef[] = [
   { id: 'flowchart', name: 'Flowchart', category: 'diagrams', description: 'Start, steps, a yes/no decision and an end.', build: flowchart },
   { id: 'swimlanes', name: 'Swimlane flowchart', category: 'diagrams', description: 'A process split into lanes, one per person or team.', build: swimlanes },
@@ -498,4 +659,8 @@ export const TEMPLATES: TemplateDef[] = [
   { id: 'swot', name: 'SWOT analysis', category: 'strategy', description: 'Strengths, Weaknesses, Opportunities, Threats.', build: swot },
   { id: 'priority', name: 'Priority matrix', category: 'strategy', description: 'Impact against effort: quick wins to money pits.', build: priorityMatrix },
   { id: 'journey', name: 'Customer journey map', category: 'strategy', description: 'Stages across, actions, thoughts and feelings down.', build: journeyMap },
+  { id: 'story-map', name: 'User story map', category: 'planning', description: 'Activities and steps across, release slices of stories down.', build: storyMap },
+  { id: 'bmc', name: 'Business Model Canvas', category: 'strategy', description: 'The nine building blocks of a business, each with its question.', build: businessModelCanvas },
+  { id: 'persona', name: 'Persona', category: 'design', description: 'Who your user is: a quote, goals, frustrations, needs, habits, tools.', build: persona },
+  { id: 'wireframe', name: 'Wireframe kit', category: 'design', description: 'A phone screen, a desktop page and parts to copy: buttons, fields, tabs.', build: wireframeKit },
 ];

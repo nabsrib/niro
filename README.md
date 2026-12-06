@@ -136,12 +136,16 @@ small optional server adds what makes a whiteboard a team tool:
   as an org chart, picked in the node's toolbar), each main branch in its own color with curved lines. Fold a
   branch with the – on a node's edge (+N shows how many are hidden); folded nodes stay hidden in exports too.
   Drag a node past its siblings to reorder it, or onto another node to move its branch there; moving the
-  central node moves the whole map; deleting a node deletes its branch.
+  central node moves the whole map; deleting a node deletes its branch. **Detach** (node toolbar or right-click)
+  makes a node and its branch a map of their own. With a node selected, the **arrow keys** move to the next node:
+  outward to a child, back to the parent, up / down to siblings (in an org chart: down / up, left / right).
 - **Kanban columns**: "Stack cards" on a frame's toolbar lines up what is inside it in one tidy column (the
   frame grows to fit); drag a card into another column: a line shows where it will land.
 - **Templates** (toolbar, Shift+T or the niro menu): a gallery of ready-made layouts: flowchart, swimlane
-  flowchart, org chart, mind map, UML class diagram, ER diagram, use case diagram, state diagram, kanban,
-  timeline, retrospective, daily stand-up, brainstorm, SWOT, priority matrix and customer journey map. Click one
+  flowchart, org chart, mind map, UML class diagram, ER diagram, use case diagram, sequence diagram, state
+  diagram, kanban, timeline, user story map, retrospective, daily stand-up, brainstorm, SWOT, priority matrix,
+  customer journey map, Business Model Canvas, persona and a wireframe kit (phone screen, desktop page, parts to
+  copy). Click one
   to add it to the middle of the view (selected, one undo step). **My templates**: select items and use "Save as
   template" in their toolbar; saved in this browser, with rename and delete in the gallery.
 
@@ -555,7 +559,9 @@ niro/
 - [x] Tables (type in cells, rows / columns, spreadsheet paste) and an icon library (general and architecture icons)
 - [x] Sequence diagrams (lifelines, messages, activation bars, fragments, numbering), UML start / end states,
   draggable end labels, class boxes that grow while typing
-- [ ] Polish round: mind map and template extras, account and organising extras, phone / tablet touch
+- [x] Mind map extras (detach a branch, arrow keys between nodes) and 4 templates (user story map, Business
+  Model Canvas, persona, wireframe kit)
+- [ ] Polish round: account and organising extras, phone / tablet touch
 - [ ] Board history as commits: save a version with a message, look back, compare, restore or copy
 - [ ] HTTPS and a production setup, before putting niro on the internet
 - [ ] Level of detail when zoomed far out, and a spatial index for 50k+ items

@@ -145,6 +145,12 @@ function Menu({ screen, world }: { screen: Vec; world: Vec }) {
           ),
         );
       }
+      // A mind map node (not the centre): detach it with its branch.
+      const node = selItems.length === 1 && selected.length === 1 ? selItems[0] : undefined;
+      if (node?.tree?.parent && !node.locked) {
+        parts.push(<div key="dm" className="menu__divider" />);
+        parts.push(entry('Detach from the map (with its branch)', Icons.detach, () => s.detachNode(node.id)));
+      }
       // A table with picked cells: its row and column actions, and emptying the cells.
       const cells = activeTableSel();
       if (cells && !cells.it.locked) {

@@ -555,6 +555,16 @@ export function ContextToolbar({ box, ids, editing = false }: { box: ScreenBox; 
           {treeNode.tree?.parent && (
             <button
               className="icon-btn"
+              title="Detach: this node and its branch become a mind map of their own"
+              aria-label="Detach from the map"
+              onClick={() => s.detachNode(treeNode.id)}
+            >
+              <Icons.detach />
+            </button>
+          )}
+          {treeNode.tree?.parent && (
+            <button
+              className="icon-btn"
               title="Add a sibling  (Enter while typing)"
               aria-label="Add a sibling"
               onClick={() => s.addTreeNode(treeNode.id, 'sibling')}

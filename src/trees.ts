@@ -249,3 +249,74 @@ export function remapTrees(items: Item[], idMap: Map<string, string>): Item[] {
     return { ...it, tree };
   });
 }
+
+/**
+ * Detach node `id` (with its branch) from its map: it becomes the root of a mind
+ * map of its own, with the same layout, moved a little away from where it was so
+ * both maps stay readable. Returns the item changes and the branch line to remove,
+ * or null if `id` isn't a node below a root.
+ */
+export function detachBranch(
+  id: string,
+  items: Items,
+  connectors: Record<string, Connector>,
+): { items: Record<string, Partial<Item>>; drop: string[] } | null {
+  const node = items[id];
+  if (!node?.tree?.parent) return null;
+  const rootId = treeRootOf(items, id);
+  const layout = treeLayoutOf(rootId ? items[rootId] : undefined);
+  const side = nodeSide(items, id);
+  const d = layout === 'org' ? { x: 0, y: 140 } : { x: side === 'left' ? -160 : 160, y: 0 };
+  const patch: Record<string, Partial<Item>> = {};
+  for (const k of withTreeChildren([id], items)) if (items[k]) patch[k] = { x: items[k].x + d.x, y: items[k].y + d.y };
+  patch[id] = { ...patch[id], tree: { layout, ...(node.tree.collapsed ? { collapsed: true } : {}) } };
+  const drop = Object.values(connectors)
+    .filter((c) => c.branch && c.to.kind === 'item' && c.to.itemId === id)
+    .map((c) => c.id);
+  return { items: patch, drop };
+}
+
+/**
+ * The node an arrow key goes to from node `id`, like moving through a mind map
+ * in Miro: outward (the side the branch grows) = the nearest child, back toward
+ * the centre = the parent, along = the previous / next sibling. In an org chart
+ * down = child, up = parent, left / right = siblings. Folded branches are
+ * skipped. Null when there is nothing that way.
+ */
+export function treeNeighbor(items: Items, id: string, dir: 'up' | 'down' | 'left' | 'right'): string | null {
+  const node = items[id];
+  if (!node?.tree) return null;
+  const all = treeChildren(items);
+  const kids = (k: string) => (items[k]?.tree?.collapsed ? [] : (all.get(k) ?? []).filter((x) => items[x]));
+  const parent = node.tree.parent && items[node.tree.parent]?.tree ? node.tree.parent : null;
+  const rootId = treeRootOf(items, id);
+  const layout = treeLayoutOf(rootId ? items[rootId] : undefined);
+  const c = (k: string) => centerOf(items[k]);
+  const nearest = (ids: string[], axis: 'x' | 'y', to: number) =>
+    [...ids].sort((a, b) => Math.abs(c(a)[axis] - to) - Math.abs(c(b)[axis] - to))[0] ?? null;
+  /** The sibling before / after `id` along `axis`, among `list`. */
+  const step = (list: string[], axis: 'x' | 'y', by: -1 | 1) => {
+    const sorted = [...list].sort((a, b) => c(a)[axis] - c(b)[axis]);
+    return sorted[sorted.indexOf(id) + by] ?? null;
+  };
+
+  if (layout === 'org') {
+    if (dir === 'down') return nearest(kids(id), 'x', c(id).x);
+    if (dir === 'up') return parent;
+    return parent ? step(kids(parent), 'x', dir === 'left' ? -1 : 1) : null;
+  }
+  // Mind maps: the centre has branches on both sides.
+  if (!parent) {
+    if (dir === 'up' || dir === 'down') return null;
+    const rc = c(id).x;
+    const onSide = kids(id).filter((k) => (dir === 'left' ? c(k).x < rc : c(k).x >= rc));
+    return nearest(onSide, 'y', c(id).y);
+  }
+  const out = nodeSide(items, id) === 'left' ? 'left' : 'right';
+  if (dir === out) return nearest(kids(id), 'y', c(id).y);
+  if (dir === 'left' || dir === 'right') return parent;
+  // Siblings on the same side of the centre (main branches are split by side).
+  const rc = c(parent).x;
+  const sibs = parent === rootId ? kids(parent).filter((k) => (c(k).x < rc) === (out === 'left')) : kids(parent);
+  return step(sibs, 'y', dir === 'up' ? -1 : 1);
+}

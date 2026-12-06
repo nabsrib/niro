@@ -253,6 +253,13 @@ export const Icons = {
       <path d="M5 6.75h14" strokeWidth="3" />
     </Svg>
   ),
+  detach: () => (
+    <Svg>
+      <rect x="3" y="9" width="7" height="6" rx="1.5" />
+      <rect x="14" y="4" width="7" height="6" rx="1.5" />
+      <path d="M10 12h2M14 13v.01M16 15l2 2M14 19h7" />
+    </Svg>
+  ),
   lifeline: () => (
     <Svg>
       <rect x="6" y="3" width="12" height="6" rx="1.5" />
