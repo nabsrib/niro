@@ -68,6 +68,10 @@ small optional server adds what makes a whiteboard a team tool:
 
 - **Infinite canvas**: wheel to pan, Ctrl/Cmd + wheel or pinch to zoom (5%–800%), right-drag (like Miro),
   Space + drag, middle mouse or the Hand tool to pan; a dotted grid that adapts to the zoom.
+- **Toolbar** (left, like Miro's): the everyday tools on a short bar; **More tools** lists every tool with names
+  and keys, what is inside each (shapes, pen modes, frame sizes, templates, icons, emoji) and a search box that
+  finds any of them; a pin on each tool puts it on the bar (remembered in this browser; Image is pinned at first).
+  Clicking the active tool again hides its options.
 - **Zoom controls** and fit to content; a **minimap** (button next to them) shows the whole board in small:
   click or drag on it to jump there.
 - **Help** (the **?** button in the bottom-right corner, the `?` key, or the right-click menu): a **Guide** with

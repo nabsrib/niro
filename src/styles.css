@@ -4616,3 +4616,139 @@ button {
   color: var(--muted);
   font-size: 12px;
 }
+
+/* ---------- More tools panel (left toolbar) ---------- */
+.more-tools {
+  width: 320px;
+  max-height: calc(100vh - 120px);
+  overflow: hidden;
+}
+
+.more-tools__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0 -2px;
+  padding: 0 2px;
+}
+
+.more-tools__group + .more-tools__group { margin-top: 6px; }
+
+.more-tools__row {
+  display: flex;
+  align-items: center;
+  border-radius: 6px;
+}
+
+.more-tools__row:hover { background: #f0f0f4; }
+.more-tools__row.is-active { background: var(--accent-soft); }
+
+.more-tools__item {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: 34px;
+  padding: 0 8px;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.more-tools__label {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.more-tools__item kbd {
+  color: var(--muted);
+  font: 11px/1 Inter, system-ui, sans-serif;
+}
+
+/* The arrow (show contents) and the pin at the end of a row. */
+.more-tools__side {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-right: 2px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #9a9aa6;
+  cursor: pointer;
+}
+
+.more-tools__side svg { width: 16px; height: 16px; }
+button.more-tools__side:hover { color: var(--ink); background: #e4e4ea; }
+.more-tools__side.is-open svg { transform: rotate(180deg); }
+.more-tools__side.is-pinned { color: var(--accent); }
+.more-tools__side--fixed { color: #d4d4dc; cursor: default; }
+
+.more-tools__grid {
+  display: grid;
+  grid-template-columns: repeat(8, 34px);
+  gap: 2px;
+  max-height: 216px;
+  overflow-y: auto;
+  margin: 2px 0 6px 6px;
+}
+
+.more-tools__cell {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.more-tools__cell:hover { background: #f0f0f4; }
+.more-tools__emoji { font-size: 20px; line-height: 1; }
+
+.more-tools__list {
+  display: flex;
+  flex-direction: column;
+  max-height: 216px;
+  overflow-y: auto;
+  margin: 0 0 6px 18px;
+  border-left: 1px solid var(--border);
+}
+
+.more-tools__sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.more-tools__sub svg { width: 16px; height: 16px; flex: none; }
+.more-tools__sub:hover { background: #f0f0f4; }
+
+.more-tools__hint {
+  padding: 6px 8px 2px;
+  color: var(--muted);
+  font-size: 11px;
+}

@@ -1,3 +1,4 @@
+import { useOptionsHidden } from '../toolUi';
 import { useBoard } from '../store';
 import { SHAPES, shapePath } from '../shapes';
 import type { ShapeKind } from '../types';
@@ -40,7 +41,8 @@ export function ShapeOptions() {
   const tool = useBoard((s) => s.tool);
   const kind = useBoard((s) => s.shapeKind);
   const setShapeKind = useBoard((s) => s.setShapeKind);
-  if (tool !== 'rect') return null;
+  const hidden = useOptionsHidden();
+  if (tool !== 'rect' || hidden) return null;
 
   return (
     <div className="frame-options shape-options" data-ui aria-label="Shapes">

@@ -253,6 +253,19 @@ export const Icons = {
       <path d="M5 6.75h14" strokeWidth="3" />
     </Svg>
   ),
+  moreTools: () => (
+    <Svg>
+      <rect x="4" y="4" width="6.5" height="6.5" rx="1.5" />
+      <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" />
+      <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" />
+      <path d="M16.75 13.5v6.5M13.5 16.75H20" />
+    </Svg>
+  ),
+  pin: () => (
+    <Svg>
+      <path d="M9 4h6l-1 5 3 3v2H7v-2l3-3zM12 14v6" />
+    </Svg>
+  ),
   move: () => (
     <Svg>
       <path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3" />

@@ -41,6 +41,20 @@ export interface HelpTopic {
 
 export const HELP_TOPICS: HelpTopic[] = [
   {
+    id: 'toolbar',
+    icon: '🧰',
+    title: 'The toolbar',
+    what: 'Every tool on the left: the everyday ones on the bar, the rest one click away.',
+    steps: [
+      'The bar holds Select, Hand, Templates, Sticky note, Text, Shapes, Connector, Pen, Frame and Comment, then undo and redo.',
+      'More tools (the squares-and-plus button) lists every tool with its name and key: the basics, then ellipse, table, task card, code block, mind map, image, icon library, emoji, link card and workshop tools.',
+      'The arrow next to a tool shows what is inside it: every shape, pen / highlighter / eraser, frame sizes, every template, all icons and emoji. Click one to use it (icons and emoji keep the panel open so you can add several).',
+      'Type in its search box to find anything: a tool, a shape, an icon ("database"), a template ("retro").',
+      'Click the pin next to a tool to keep it on the bar (Image is pinned at first); click it again to take it off. This browser remembers your bar.',
+      'Click the tool you are using again to hide its options (shapes, pen, frame sizes); they come back with the next tool. Every key works whether its tool is on the bar or not.',
+    ],
+  },
+  {
     id: 'move',
     icon: '🧭',
     title: 'Moving around',

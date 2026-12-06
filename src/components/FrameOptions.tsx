@@ -1,3 +1,4 @@
+import { useOptionsHidden } from '../toolUi';
 import { useBoard } from '../store';
 import { FRAME_PRESETS } from '../frames';
 
@@ -10,7 +11,8 @@ export function FrameOptions() {
   const tool = useBoard((s) => s.tool);
   const preset = useBoard((s) => s.framePreset);
   const setFramePreset = useBoard((s) => s.setFramePreset);
-  if (tool !== 'frame') return null;
+  const hidden = useOptionsHidden();
+  if (tool !== 'frame' || hidden) return null;
 
   return (
     <div className="frame-options" data-ui aria-label="Frame formats">

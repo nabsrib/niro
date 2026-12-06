@@ -1,3 +1,4 @@
+import { useOptionsHidden } from '../toolUi';
 import { useBoard } from '../store';
 import { ERASER_MAX, ERASER_MIN, HIGHLIGHTER_COLORS, HIGHLIGHTER_WIDTHS, PEN_COLORS, PEN_WIDTHS } from '../pen';
 import { tooltip } from '../shortcuts';
@@ -21,7 +22,8 @@ export function PenOptions() {
   const highlighter = useBoard((s) => s.highlighter);
   const eraser = useBoard((s) => s.eraser);
   const { setPen, setHighlighter, setPenMode, setEraser } = useBoard.getState();
-  if (tool !== 'pen') return null;
+  const hidden = useOptionsHidden();
+  if (tool !== 'pen' || hidden) return null;
 
   const isHighlighter = mode === 'highlighter';
   const current = isHighlighter ? highlighter : pen;
