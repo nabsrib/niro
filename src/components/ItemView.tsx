@@ -23,6 +23,7 @@ import {
   isCompartmentShape,
   shapeOf,
   shapePath,
+  stateDotPath,
   textInset,
 } from '../shapes';
 import { dashArray } from '../connectors';
@@ -32,6 +33,7 @@ import { useMyIdentity } from '../identity';
 import { dimmedBy, useTagFilter } from '../tags';
 import { CodeItem, IconItem, LinkItem, TagChips, TaskItem } from './ContentItems';
 import { TableItem } from './TableView';
+import { FragmentItem, LifelineItem } from './SequenceItems';
 
 /** CSS border style for each border pattern. */
 const CSS_DASH = { solid: 'solid', dashed: 'dashed', dotted: 'dotted' } as const;
@@ -152,6 +154,8 @@ export const ItemView = memo(function ItemView({ id, clip }: { id: string; clip?
   if (item.type === 'code') return <CodeItem item={item} clip={clip} editing={editing} filterDim={dimmed} />;
   if (item.type === 'table') return <TableItem item={item} clip={clip} editing={editing} filterDim={dimmed} />;
   if (item.type === 'icon') return <IconItem item={item} clip={clip} editing={editing} filterDim={dimmed} />;
+  if (item.type === 'lifeline') return <LifelineItem item={item} clip={clip} editing={editing} filterDim={dimmed} />;
+  if (item.type === 'fragment') return <FragmentItem item={item} clip={clip} editing={editing} filterDim={dimmed} />;
 
   if (item.type === 'emoji') {
     // A big emoji filling its (square) box.
@@ -237,6 +241,8 @@ export const ItemView = memo(function ItemView({ id, clip }: { id: string; clip?
             strokeLinecap="round"
             strokeLinejoin="round"
           />
+          {/* UML end state: a filled dot inside the ring. */}
+          {stateDotPath(kind, item.w, item.h) && <path d={stateDotPath(kind, item.w, item.h)!} fill={borderColor(item)} />}
         </svg>
       )}
       {layout && (
@@ -354,6 +360,20 @@ function growToFit(id: string, el: HTMLElement) {
   const s = useBoard.getState();
   const it = s.items[id];
   if (!it || it.locked || !['rect', 'ellipse', 'task', 'code'].includes(it.type)) return;
+  // A UML class box or database table: taller as rows are typed, so its text keeps its size
+  // (otherwise the layout would shrink the text to fit).
+  const kind = shapeOf(it);
+  if (it.type === 'rect' && isCompartmentShape(kind)) {
+    const need = compartmentLayout(kind, el.innerText.replace(/\n$/, ''), it.fontSize, borderWidth(it)).height;
+    if (need <= it.h + 0.5) return;
+    if (grownEdit !== id) {
+      s.checkpoint();
+      grownEdit = id;
+    }
+    s.updateItems({ [id]: { h: Math.ceil(need) } });
+    if (it.tree) s.layoutDecks();
+    return;
+  }
   const over = el.scrollHeight - el.clientHeight;
   if (over <= 1) return;
   // Shapes keep some of their height clear around the text (textInset), so grow by more.

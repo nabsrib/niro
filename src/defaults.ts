@@ -36,6 +36,9 @@ export const ITEM_DEFAULTS: Record<ItemType, Template> = {
   },
   // Icons: line drawings from iconLibrary.ts in `color`; `text` is an optional label under the icon.
   icon: { type: 'icon', w: 64, h: 64, fill: 'transparent', color: '#1a1a1a', text: '', fontSize: 12, icon: 'star' },
+  // Sequence diagrams (sequence.ts): a lifeline (head + dashed line down) and a fragment (alt / loop… box).
+  lifeline: { type: 'lifeline', w: 140, h: 380, fill: '#E8ECF7', color: '#1a1a1a', text: 'Participant', fontSize: 16 },
+  fragment: { type: 'fragment', w: 420, h: 220, fill: 'transparent', color: '#6B6B76', text: '', fontSize: 14, operator: 'alt' },
   // Comment pins are drawn in screen space (Comments.tsx); their box is just the pin's spot.
   comment: { type: 'comment', w: 1, h: 1, fill: 'transparent', color: '#1a1a1a', text: '', fontSize: 14 },
   path: { type: 'path', w: 1, h: 1, fill: 'transparent', color: '#1a1a1a', text: '', fontSize: 14, points: [0, 0, 1, 1], strokeWidth: 3 },

@@ -33,6 +33,7 @@ export const TOOL_SHORTCUTS: { tool: Tool; label: string; key: string }[] = [
   { tool: 'task', label: 'Task card', key: 'D' },
   { tool: 'code', label: 'Code block', key: 'B' },
   { tool: 'table', label: 'Table', key: 'U' },
+  { tool: 'lifeline', label: 'Lifeline (sequence diagram)', key: 'Q' },
   { tool: 'comment', label: 'Comment', key: 'C' },
 ];
 
@@ -77,6 +78,15 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { label: 'Add a child node (selected or while typing)', combos: [['Tab']] },
       { label: 'Add a sibling node (while typing)', combos: [['Enter']] },
       { label: 'New line inside a node', combos: [['Shift', 'Enter']] },
+    ],
+  },
+  {
+    title: 'Sequence diagrams',
+    items: [
+      { label: 'Lifeline tool', combos: [['Q']] },
+      { label: 'Draw a message: drag from a lifeline’s dashed line to another (or back to itself)', combos: [['Drag']] },
+      { label: 'Move a message up / down: drag it', combos: [['Drag']] },
+      { label: 'Put a dragged end label back', combos: [['Double-click']] },
     ],
   },
   {

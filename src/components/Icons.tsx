@@ -253,6 +253,24 @@ export const Icons = {
       <path d="M5 6.75h14" strokeWidth="3" />
     </Svg>
   ),
+  lifeline: () => (
+    <Svg>
+      <rect x="6" y="3" width="12" height="6" rx="1.5" />
+      <path d="M12 9v12" strokeDasharray="2 2.2" />
+    </Svg>
+  ),
+  activation: () => (
+    <Svg>
+      <path d="M12 3v4M12 17v4" strokeDasharray="2 2.2" />
+      <rect x="9.5" y="7" width="5" height="10" rx="1" />
+    </Svg>
+  ),
+  fragment: () => (
+    <Svg>
+      <rect x="3" y="4" width="18" height="16" rx="1.5" />
+      <path d="M3 9h6l2-2V4M3 14h18" />
+    </Svg>
+  ),
   moreTools: () => (
     <Svg>
       <rect x="4" y="4" width="6.5" height="6.5" rx="1.5" />

@@ -122,6 +122,17 @@ const SHAPE_CHILDREN: Child[] = [
   { id: 'shape:ellipse', label: 'Ellipse', find: 'shape circle oval', Icon: Icons.ellipse, run: () => board().setTool('ellipse') },
 ];
 
+const LIFELINE_CHILDREN: Child[] = (['box', 'actor', 'database'] as const).map((h) => ({
+  id: `lifeline:${h}`,
+  label: h === 'box' ? 'Lifeline (box)' : h === 'actor' ? 'Lifeline (actor)' : 'Lifeline (database)',
+  find: 'sequence participant',
+  Icon: h === 'box' ? Icons.lifeline : h === 'actor' ? () => <ShapeIcon kind="actor" size={20} /> : () => <ShapeIcon kind="cylinder" size={20} />,
+  run: () => {
+    board().setLifelineHead(h);
+    board().setTool('lifeline');
+  },
+}));
+
 const PEN_MODES: { mode: PenMode; label: string; find: string }[] = [
   { mode: 'pen', label: 'Pen', find: 'draw freehand' },
   { mode: 'highlighter', label: 'Highlighter', find: 'marker' },
@@ -236,6 +247,8 @@ export function Toolbar() {
     toolEntry('table', 'Table', 'U', Icons.table, { group: 'Create', find: 'grid spreadsheet' }),
     toolEntry('task', 'Task card', 'D', Icons.task, { group: 'Create', find: 'todo' }),
     toolEntry('code', 'Code block', 'B', Icons.code, { group: 'Create' }),
+    toolEntry('lifeline', 'Lifeline (sequence)', 'Q', Icons.lifeline, { group: 'Create', find: 'sequence diagram participant uml actor database', children: LIFELINE_CHILDREN }),
+    toolEntry('fragment', 'Fragment (alt, loop…)', 'Q', Icons.fragment, { group: 'Create', find: 'sequence diagram alt opt loop par condition', combo: undefined }),
     { id: 'mindmap', label: 'Mind map', combo: ['M'], Icon: Icons.mindmap, run: startMindMapHere, active: false, group: 'Create', find: 'tree org chart' },
     { id: 'image', label: 'Image', combo: ['I'], Icon: Icons.image, run: pickImageFiles, active: false, group: 'Add', find: 'picture photo upload' },
     {

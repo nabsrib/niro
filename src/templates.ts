@@ -1,9 +1,10 @@
-import type { ArrowHead, Connector, ConnectorStyle, Endpoint, Item, ItemType, LineDash, ShapeKind, Side, Vec } from './types';
+import type { ArrowHead, Connector, ConnectorStyle, Endpoint, Item, ItemType, LifelineHead, LineDash, MessageKind, ShapeKind, Side, Vec } from './types';
 import type { BoardContent } from './boardFile';
 import { ITEM_DEFAULTS } from './defaults';
 import { CONNECTOR_DEFAULTS } from './connectors';
 import { isTreeRoot, layoutTree } from './trees';
 import { layoutStack } from './frames';
+import { messagePatch } from './sequence';
 
 /**
  * Built-in templates (like Miro's): ready-made layouts of ordinary items and
@@ -48,6 +49,11 @@ type LinkOptions = {
   width?: number;
   /** A mind map / tree branch line (the tree layout restyles it). */
   branch?: boolean;
+  /** Sequence messages: pinned this far below the top of each lifeline. */
+  fromAt?: number;
+  toAt?: number;
+  seq?: MessageKind;
+  numbered?: boolean;
 };
 
 const GREY_TEXT = '#6B6B76';
@@ -86,14 +92,16 @@ class Builder {
   }
 
   link(a: string | Vec, b: string | Vec, o: LinkOptions = {}): string {
-    const end = (e: string | Vec, side: Side | null | undefined): Endpoint =>
-      typeof e === 'string' ? { kind: 'item', itemId: e, side: side ?? null } : { kind: 'point', x: e.x, y: e.y };
+    const end = (e: string | Vec, side: Side | null | undefined, at?: number): Endpoint =>
+      typeof e === 'string'
+        ? { kind: 'item', itemId: e, side: side ?? null, ...(at !== undefined ? { at } : {}) }
+        : { kind: 'point', x: e.x, y: e.y };
     const id = this.nextId();
     this.connectors.push({
       ...CONNECTOR_DEFAULTS,
       id,
-      from: end(a, o.from),
-      to: end(b, o.to),
+      from: end(a, o.from, o.fromAt),
+      to: end(b, o.to, o.toAt),
       style: o.style ?? 'elbow',
       ...(o.stroke ? { stroke: o.stroke } : {}),
       ...(o.width ? { strokeWidth: o.width } : {}),
@@ -104,8 +112,15 @@ class Builder {
       ...(o.branch ? { branch: true } : {}),
       ...(o.startLabel ? { startLabel: o.startLabel } : {}),
       ...(o.endLabel ? { endLabel: o.endLabel } : {}),
+      ...(o.seq ? messagePatch(o.seq) : {}),
+      ...(o.numbered ? { numbered: true } : {}),
     });
     return id;
+  }
+
+  /** A sequence message from lifeline `a` to `b` (the same one: a message to itself) at height `at` (to `toAt`). */
+  message(a: string, b: string, at: number, label: string, seq: MessageKind = 'call', toAt = at): string {
+    return this.link(a, b, { fromAt: at, toAt, label, seq, numbered: true });
   }
 
   done(): BoardContent {
@@ -300,15 +315,14 @@ function useCaseDiagram(): BoardContent {
 
 function stateDiagram(): BoardContent {
   const b = new Builder();
-  const start = b.item('ellipse', 0, 60, 36, 36, { fill: '#1A1A1A', borderWidth: 0 });
+  const start = b.shape('startState', 0, 60, 36, 36, '', '#1A1A1A', { borderWidth: 0 });
   const state = (x: number, y: number, text: string) => b.shape('round', x, y, 170, 76, text, '#FFFFFF');
   const draft = state(100, 40, 'Draft');
   const review = state(360, 40, 'In review');
   const published = state(620, 40, 'Published');
   const archived = state(620, 230, 'Archived');
   // End state: a ring with a dot in it.
-  const end = b.item('ellipse', 880, 249, 40, 40, { fill: '#FFFFFF', border: '#1A1A1A', borderWidth: 3 });
-  b.item('ellipse', 889, 258, 22, 22, { fill: '#1A1A1A', borderWidth: 0 });
+  const end = b.shape('endState', 880, 249, 40, 40, '', '#FFFFFF', { border: '#1A1A1A', borderWidth: 3 });
   const s = { style: 'straight' as const };
   b.link(start, draft, { ...s, to: 'left' });
   b.link(draft, review, { ...s, from: 'right', to: 'left', label: 'submit' });
@@ -316,6 +330,26 @@ function stateDiagram(): BoardContent {
   b.link(review, published, { ...s, from: 'right', to: 'left', label: 'approve' });
   b.link(published, archived, { ...s, from: 'bottom', to: 'top', label: 'archive' });
   b.link(archived, end, { ...s, from: 'right', to: 'left' });
+  return b.done();
+}
+
+function sequenceDiagram(): BoardContent {
+  const b = new Builder();
+  const life = (i: number, name: string, head: LifelineHead, bars: { y: number; h: number }[] = []) =>
+    b.item('lifeline', i * 220, 0, 140, 560, { text: name, ...(head !== 'box' ? { head } : {}), ...(bars.length ? { bars } : {}) });
+  const user = life(0, 'User', 'actor');
+  const web = life(1, 'Web app', 'box', [{ y: 105, h: 395 }]);
+  const server = life(2, 'Server', 'box', [{ y: 145, h: 300 }]);
+  const db = life(3, 'Database', 'database', [{ y: 185, h: 50 }]);
+  b.message(user, web, 110, 'Sign in');
+  b.message(web, server, 150, 'POST /login');
+  b.message(server, db, 190, 'Find user');
+  b.message(db, server, 230, 'User', 'reply');
+  b.message(server, server, 265, 'Check password', 'call', 295);
+  b.item('fragment', 250, 325, 330, 150, { text: 'password ok\nwrong password', dividers: [0.5] });
+  b.message(server, web, 370, 'Token', 'reply');
+  b.message(server, web, 445, '401 error', 'reply');
+  b.message(web, user, 500, 'Show the board', 'reply');
   return b.done();
 }
 
@@ -454,6 +488,7 @@ export const TEMPLATES: TemplateDef[] = [
   { id: 'uml-class', name: 'UML class diagram', category: 'diagrams', description: 'Classes with fields and methods; inherits, owns, has.', build: classDiagram },
   { id: 'er', name: 'ER diagram (database)', category: 'diagrams', description: 'Tables, keys and crow’s-foot relations.', build: erDiagram },
   { id: 'use-case', name: 'Use case diagram', category: 'diagrams', description: 'Actors, a system boundary and what they can do.', build: useCaseDiagram },
+  { id: 'sequence', name: 'Sequence diagram', category: 'diagrams', description: 'Who calls whom, in time order: lifelines, messages, an alt fragment.', build: sequenceDiagram },
   { id: 'state', name: 'State diagram', category: 'diagrams', description: 'Start, states, transitions and an end.', build: stateDiagram },
   { id: 'kanban', name: 'Kanban board', category: 'planning', description: 'To do, Doing, Done columns with cards.', build: kanban },
   { id: 'timeline', name: 'Timeline', category: 'planning', description: 'Milestones along a line, month by month.', build: timeline },

@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useBoard } from '../store';
 import { HANDLES, boundsOf, worldToScreen } from '../geometry';
 import { Icons } from './Icons';
-import { SIDES, connectorGeometry, sidePoint } from '../connectors';
+import { SIDES, connectorGeometry, endLabels, sidePoint } from '../connectors';
+import { barWidth, lineX } from '../sequence';
 import { OPPOSITE, canQuickCreate, quickCreateBox } from '../quickCreate';
 import type { Box, Camera, Item, Side, Vec } from '../types';
 import { ContextToolbar } from './ContextToolbar';
@@ -55,7 +56,8 @@ export function SelectionOverlay() {
     selItems.length === 1 &&
     selConnectors.length === 0 &&
     selItems[0].type !== 'frame' &&
-    selItems[0].type !== 'path'
+    selItems[0].type !== 'path' &&
+    selItems[0].type !== 'fragment'
       ? selItems[0]
       : null;
   const singleConn = selConnectors.length === 1 && selItems.length === 0 ? selConnectors[0] : null;
@@ -110,7 +112,8 @@ export function SelectionOverlay() {
       {single &&
         idle &&
         single.type !== 'table' &&
-        SIDES.map((side) => {
+        // A lifeline only gets left / right dots: click one to add the next participant.
+        SIDES.filter((side) => single.type !== 'lifeline' || side === 'left' || side === 'right').map((side) => {
           const p = worldToScreen(sidePoint(single, side), camera);
           return (
             <div
@@ -132,6 +135,56 @@ export function SelectionOverlay() {
 
       {/* A selected table: column / row grips, borders to drag, + buttons and its move grip. */}
       {single?.type === 'table' && idle && !readOnly && !single.locked && <TableOverlay item={single} camera={camera} />}
+
+      {/* A selected lifeline: its activation bars can be moved, resized (top / bottom edge) and removed. */}
+      {single?.type === 'lifeline' && idle && !readOnly && !single.locked &&
+        (single.bars ?? []).map((b, i) => {
+          const bw = barWidth(single) * camera.z;
+          const left = lineX(single) * camera.z + camera.x - bw / 2;
+          const top = (single.y + b.y) * camera.z + camera.y;
+          return (
+            <div
+              key={`bar${i}`}
+              className="bar-handle"
+              data-bar-of={single.id}
+              data-bar-index={i}
+              data-bar-mode="move"
+              title="Drag to move this activation bar"
+              style={{ left: left - 2, top, width: bw + 4, height: b.h * camera.z }}
+            >
+              <div className="bar-handle__edge bar-handle__edge--top" data-bar-of={single.id} data-bar-index={i} data-bar-mode="top" />
+              <div className="bar-handle__edge bar-handle__edge--bottom" data-bar-of={single.id} data-bar-index={i} data-bar-mode="bottom" />
+              <button
+                className="bar-handle__remove"
+                data-ui
+                title="Remove this activation bar"
+                aria-label="Remove this activation bar"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={() => useBoard.getState().restyleItems([single.id], (it) => ({ bars: (it.bars ?? []).filter((_, j) => j !== i) }))}
+              >
+                ×
+              </button>
+            </div>
+          );
+        })}
+
+      {/* A selected line's end labels: drag to place them; double-click puts one back. */}
+      {singleConn && singleGeo && idle && !readOnly &&
+        endLabels(singleGeo, singleConn).map((l) => {
+          const p = worldToScreen(l.p, camera);
+          const w = Math.max(l.text.length * l.size * 0.62 + l.size * 0.6, l.size * 1.2) * camera.z;
+          const h = l.size * 1.4 * camera.z;
+          return (
+            <div
+              key={l.key}
+              className="end-label-handle"
+              data-end-label-of={singleConn.id}
+              data-end-label-key={l.key}
+              title="Drag to move this label · double-click to put it back"
+              style={{ left: p.x - w / 2, top: p.y - h / 2, width: w, height: h }}
+            />
+          );
+        })}
 
       {single && ghostSide && (
         <QuickCreateGhost

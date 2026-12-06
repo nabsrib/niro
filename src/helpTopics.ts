@@ -25,7 +25,8 @@ export type HelpAction =
   | 'pdf'
   | 'task'
   | 'table'
-  | 'icons';
+  | 'icons'
+  | 'sequence';
 
 export interface HelpTopic {
   id: string;
@@ -47,7 +48,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     what: 'Every tool on the left: the everyday ones on the bar, the rest one click away.',
     steps: [
       'The bar holds Select, Hand, Templates, Sticky note, Text, Shapes, Connector, Pen, Frame and Comment, then undo and redo.',
-      'More tools (the squares-and-plus button) lists every tool with its name and key: the basics, then ellipse, table, task card, code block, mind map, image, icon library, emoji, link card and workshop tools.',
+      'More tools (the squares-and-plus button) lists every tool with its name and key: the basics, then ellipse, table, task card, code block, lifeline and fragment (sequence diagrams), mind map, image, icon library, emoji, link card and workshop tools.',
       'The arrow next to a tool shows what is inside it: every shape, pen / highlighter / eraser, frame sizes, every template, all icons and emoji. Click one to use it (icons and emoji keep the panel open so you can add several).',
       'Type in its search box to find anything: a tool, a shape, an icon ("database"), a template ("retro").',
       'Click the pin next to a tool to keep it on the bar (Image is pinned at first); click it again to take it off. This browser remembers your bar.',
@@ -197,11 +198,28 @@ export const HELP_TOPICS: HelpTopic[] = [
     what: 'Proper diagrams: flowchart shapes, class boxes, tables and relation ends.',
     steps: [
       'Flowchart shapes are in the R flyout: pill (start / end), rectangle, diamond (decision), parallelogram, document, cylinder.',
-      'UML class box: name, fields and methods; press Enter twice (or type --) to start a new section.',
+      'UML class box: name, fields and methods; press Enter twice (or type --) to start a new section. It grows taller as you type rows.',
       'Database table: the first line is the table name, then one column per line (e.g. id  PK).',
-      'Line ends include ▷ inherits, ◇ has, ◆ owns and crow\'s feet (one, many…); end labels show 1 or *.',
+      'State diagrams: the R flyout has the UML start state (filled dot) and end state (dot in a ring).',
+      'Line ends include ▷ inherits, ◇ has, ◆ owns and crow\'s feet (one, many…); end labels show 1 or *. Select the line and drag an end label to place it; double-click it to put it back.',
     ],
     tryIt: { label: 'Open the templates', action: 'templates' },
+  },
+  {
+    id: 'sequence',
+    icon: '↔️',
+    title: 'Sequence diagrams',
+    what: 'Who talks to whom, in time order: lifelines, messages, activation bars and fragments.',
+    steps: [
+      'Q places a lifeline (a participant): type its name. In More tools the Lifeline arrow offers a box, an actor or a database head; its toolbar switches them too.',
+      'Select a lifeline and click the dot on its right to add the next participant beside it.',
+      'Drag from a lifeline’s dashed line to another lifeline: a message, level between them. Drag back onto the same line (lower down) for a message to itself.',
+      'Drag a message up or down to move it. Its toolbar sets the kind: Call (filled arrow), Async (open arrow) or Reply (dashed); 1.2.3 numbers the diagram’s messages top to bottom.',
+      'A lifeline’s toolbar adds an activation bar; select the lifeline to drag a bar, resize it by its ends, or remove it with ×.',
+      'Fragment (More tools): a box with alt / opt / loop / par… in its corner. Add sections with +, and double-click its tag to type one condition per line ([valid], [else]).',
+      'The Sequence diagram template shows all of it.',
+    ],
+    tryIt: { label: 'Place a lifeline', action: 'sequence' },
   },
   {
     id: 'arrange',

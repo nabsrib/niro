@@ -66,6 +66,8 @@ function runAction(action: HelpAction) {
       return s.setTool('table');
     case 'icons':
       return openIconPanel();
+    case 'sequence':
+      return s.setTool('lifeline');
   }
 }
 

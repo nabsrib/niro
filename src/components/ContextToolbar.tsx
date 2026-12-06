@@ -42,6 +42,7 @@ import { isWholeGroup } from '../arrange';
 import { ArrangeButtons } from './ArrangeMenu';
 import { CodeLang, EmbedSwitch, IconTools, TagMenu, TaskFields } from './ItemExtras';
 import { TableTools } from './TableView';
+import { FragmentTools, LifelineTools, MessageTools } from './SequenceItems';
 
 type ScreenBox = { left: number; top: number; width: number; height: number };
 
@@ -71,7 +72,7 @@ export function ContextToolbar({ box, ids, editing = false }: { box: ScreenBox; 
   const treeRootId = treeNode ? treeRootOf(items, treeNode.id) : null;
   const treeRoot = treeRootId ? items[treeRootId] : undefined;
   const current = first
-    ? first.type === 'text' || first.type === 'path' || first.type === 'icon'
+    ? first.type === 'text' || first.type === 'path' || first.type === 'icon' || first.type === 'fragment'
       ? first.color
       : first.fill
     : selConns[0]?.stroke;
@@ -159,9 +160,16 @@ export function ContextToolbar({ box, ids, editing = false }: { box: ScreenBox; 
 
   return (
     <div className="context-toolbar" style={style} data-ui onPointerDown={(e) => e.stopPropagation()}>
+      {/* Sequence messages: their kind and numbering (they are always straight). */}
+      {selConns.length > 0 && selConns.every((c) => c.seq) && (
+        <>
+          <MessageTools conns={selConns} />
+          <div className="divider" />
+        </>
+      )}
       {selConns.length > 0 && (
         <>
-          {STYLES.map(({ style: st, label, Icon }) => (
+          {!selConns.every((c) => c.seq) && STYLES.map(({ style: st, label, Icon }) => (
             <button
               key={st}
               className={`icon-btn${allStyle(st) ? ' icon-btn--active' : ''}`}
@@ -497,6 +505,18 @@ export function ContextToolbar({ box, ids, editing = false }: { box: ScreenBox; 
         </>
       )}
       {ids.length === 1 && first?.type === 'link' && <EmbedSwitch item={first} />}
+      {ids.length === 1 && first?.type === 'lifeline' && (
+        <>
+          <LifelineTools item={first} />
+          <div className="divider" />
+        </>
+      )}
+      {ids.length === 1 && first?.type === 'fragment' && (
+        <>
+          <FragmentTools item={first} />
+          <div className="divider" />
+        </>
+      )}
       {ids.length === 1 && first?.type === 'table' && (
         <>
           <TableTools item={first} />

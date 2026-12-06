@@ -61,6 +61,7 @@ import { SelectionOverlay } from './SelectionOverlay';
 import { cellAt, resizeCol, resizeRow, spanOf, tableLayout } from '../tables';
 import { activeTableSel, fitTableRows, oneCell, setTableSel, startCellEdit } from '../tableActions';
 import { ICON_DRAG_TYPE, addIcon } from '../iconActions';
+import { headHeight, isPinned, lineX, messagePatch } from '../sequence';
 import { DeckControls } from './DeckControls';
 import { RegionPicker } from './RegionPicker';
 
@@ -107,6 +108,8 @@ type Gesture =
       id: string | null;
       /** Started on a connect dot: a click without dragging adds a connected copy. */
       quick?: { itemId: string; side: Side };
+      /** Started on a lifeline's line: a click without dragging selects that lifeline. */
+      select?: string;
     }
   /** Dragging one end of an existing connector. */
   | { kind: 'reconnect'; id: string; end: 'from' | 'to'; moved: boolean }
@@ -123,7 +126,13 @@ type Gesture =
   /** Picking cells of the selected table by dragging from cell (r0, c0). */
   | { kind: 'cells'; id: string; r0: number; c0: number }
   /** Dragging the border after a table's column or row `index`; `size` is its width / height at the start. */
-  | { kind: 'tableBorder'; id: string; axis: 'col' | 'row'; index: number; startWorld: Vec; size: number; moved: boolean };
+  | { kind: 'tableBorder'; id: string; axis: 'col' | 'row'; index: number; startWorld: Vec; size: number; moved: boolean }
+  /** Dragging a sequence message up or down its lifelines (`fromAt` / `toAt`: its heights at the start). */
+  | { kind: 'message'; id: string; startWorld: Vec; fromAt: number; toAt: number | null; moved: boolean }
+  /** Moving or resizing activation bar `index` of a lifeline. */
+  | { kind: 'bar'; id: string; index: number; mode: 'move' | 'top' | 'bottom'; startWorld: Vec; orig: { y: number; h: number }; moved: boolean }
+  /** Dragging a line's end label (`orig`: its offset at the start). */
+  | { kind: 'endLabel'; id: string; key: 'start' | 'end'; startWorld: Vec; orig: Vec; moved: boolean };
 
 /**
  * Sweep the eraser from its last point to `to`, cutting the covered parts out of
@@ -328,6 +337,35 @@ export function Canvas() {
       }
     }
 
+    // Drag a line's end label (double-press puts it back in its own spot).
+    const endLabelOf = attr(target, 'data-end-label-of');
+    const endKey = attr(target, 'data-end-label-key') === 'start' ? 'start' : 'end';
+    const labelLine = endLabelOf ? s.connectors[endLabelOf] : undefined;
+    if (labelLine) {
+      const field = endKey === 'start' ? 'startLabelAt' : 'endLabelAt';
+      const last = lastBendPress.current;
+      const now = performance.now();
+      if (last && last.id === `${labelLine.id}:${field}` && now - last.time < DOUBLE_PRESS_MS) {
+        lastBendPress.current = null;
+        s.styleConnectors([labelLine.id], endKey === 'start' ? { startLabelAt: undefined } : { endLabelAt: undefined });
+        return;
+      }
+      lastBendPress.current = { id: `${labelLine.id}:${field}`, time: now };
+      begin(e, { kind: 'endLabel', id: labelLine.id, key: endKey, startWorld: world, orig: labelLine[field] ?? { x: 0, y: 0 }, moved: false });
+      return;
+    }
+
+    // Move or resize an activation bar of the selected lifeline.
+    const barOf = attr(target, 'data-bar-of');
+    const barLifeline = barOf ? s.items[barOf] : undefined;
+    const barIndex = Number(attr(target, 'data-bar-index'));
+    const bar = barLifeline?.bars?.[barIndex];
+    if (barLifeline && bar) {
+      const mode = attr(target, 'data-bar-mode');
+      begin(e, { kind: 'bar', id: barLifeline.id, index: barIndex, mode: mode === 'top' || mode === 'bottom' ? mode : 'move', startWorld: world, orig: bar, moved: false });
+      return;
+    }
+
     // Drag a border between a table's columns or rows.
     const tableBorder = attr(target, 'data-table-border');
     const tableOf = attr(target, 'data-table-of');
@@ -461,6 +499,8 @@ export function Canvas() {
         Object.assign(item, SHAPE_START[s.shapeKind]);
         if (size) Object.assign(item, { x: world.x - size.w / 2, y: world.y - size.h / 2, w: size.w, h: size.h });
       }
+      // Lifeline tool: the head picked in More tools (box, actor, database).
+      if (item.type === 'lifeline' && s.lifelineHead !== 'box') item.head = s.lifelineHead;
       if (item.type === 'frame') {
         const preset = FRAME_PRESETS.find((p) => p.id === s.framePreset) ?? FRAME_PRESETS[0];
         Object.assign(item, { x: world.x - preset.w / 2, y: world.y - preset.h / 2, w: preset.w, h: preset.h });
@@ -496,10 +536,29 @@ export function Canvas() {
         begin(e, { kind: 'label', id: labelOf, startScreen: screen, moved: false });
         return;
       }
+      // A sequence message: dragging slides it up or down its lifelines (it stays level).
+      const msg = s.connectors[connectorHit];
+      if (msg?.seq && isPinned(msg.from) && !s.readOnly) {
+        s.setSelected([msg.id]);
+        begin(e, { kind: 'message', id: msg.id, startWorld: world, fromAt: msg.from.at, toAt: isPinned(msg.to) ? msg.to.at : null, moved: false });
+        return;
+      }
     }
 
     const itemHit = attr(target, 'data-item-id');
     const itemUnder = itemHit ? s.items[itemHit] : undefined;
+
+    // Sequence diagrams: dragging from a lifeline's dashed line draws a message (a click selects the lifeline).
+    if (itemUnder?.type === 'lifeline' && target.closest('[data-lifeline-line]') && !e.shiftKey && !s.readOnly) {
+      begin(e, {
+        kind: 'connect',
+        startScreen: screen,
+        from: { kind: 'item', itemId: itemUnder.id, side: null, at: world.y - itemUnder.y },
+        id: null,
+        select: itemUnder.id,
+      });
+      return;
+    }
 
     // Tables: a double press on a cell types in it. Once the table is the only thing selected, a
     // press on a cell picks cells (drag for a block, Shift+click extends) instead of moving it;
@@ -785,7 +844,8 @@ export function Canvas() {
           // Comment pins are picked by clicking them, not by the marquee; folded mind map nodes and
           // other people's private items not at all.
           if (!it || it.type === 'comment' || collapsedHidden(s.items).has(id) || isOthersPrivate(it.privateBy, me)) return false;
-          return isFrame(it) ? containsBox(rect, it) : intersects(it, rect);
+          // Fragments (sequence diagrams) too: they surround what is inside them.
+          return it.type === 'frame' || it.type === 'fragment' ? containsBox(rect, it) : intersects(it, rect);
         });
         for (const c of Object.values(s.connectors)) {
           const geo = connectorGeometry(c, s.items);
@@ -833,7 +893,18 @@ export function Canvas() {
           s.setSelected([]);
           g.id = c.id;
         }
-        const to = endpointAt(world, s.items, s.order, s.camera.z, endpointItem(g.from));
+        let to = endpointAt(world, s.items, s.order, s.camera.z, endpointItem(g.from));
+        // From a lifeline: onto another lifeline the message stays level; back onto its own line it becomes
+        // a message to itself.
+        const fromLife = g.from.kind === 'item' ? s.items[g.from.itemId] : undefined;
+        if (fromLife?.type === 'lifeline' && isPinned(g.from)) {
+          const fromY = fromLife.y + g.from.at;
+          const target = to.kind === 'item' ? s.items[to.itemId] : undefined;
+          if (target?.type === 'lifeline') to = { kind: 'item', itemId: target.id, side: null, at: fromY - target.y };
+          else if (Math.abs(world.x - lineX(fromLife)) < 40 / s.camera.z && world.y - fromY > 10 / s.camera.z) {
+            to = { kind: 'item', itemId: fromLife.id, side: null, at: world.y - fromLife.y };
+          }
+        }
         s.updateConnector(g.id, { to });
         s.setConnectHint(to.kind === 'item' ? { itemId: to.itemId, side: to.side } : null);
         break;
@@ -848,6 +919,50 @@ export function Canvas() {
         const inside = { x: Math.min(Math.max(world.x, it.x), it.x + it.w - 0.01), y: Math.min(Math.max(world.y, it.y), it.y + it.h - 0.01) };
         const cell = cellAt(it, inside);
         if (cell) setTableSel({ id: g.id, r0: g.r0, c0: g.c0, r1: cell.r, c1: cell.c });
+        break;
+      }
+      case 'message': {
+        const c = s.connectors[g.id];
+        if (!c || !isPinned(c.from)) return;
+        const dy = world.y - g.startWorld.y;
+        if (!g.moved) {
+          if (Math.abs(dy) * s.camera.z < DRAG_THRESHOLD) return;
+          g.moved = true;
+          s.checkpoint();
+        }
+        s.updateConnector(g.id, {
+          from: { ...c.from, at: g.fromAt + dy },
+          ...(g.toAt !== null && isPinned(c.to) ? { to: { ...c.to, at: g.toAt + dy } } : {}),
+        });
+        break;
+      }
+      case 'bar': {
+        const it = s.items[g.id];
+        if (!it?.bars?.[g.index]) return;
+        if (!g.moved) {
+          g.moved = true;
+          s.checkpoint();
+        }
+        const dy = world.y - g.startWorld.y;
+        const top = headHeight(it) + 2;
+        const min = 16;
+        let { y, h } = g.orig;
+        if (g.mode === 'move') y = Math.min(Math.max(y + dy, top), Math.max(it.h - h, top));
+        else if (g.mode === 'top') {
+          const ny = Math.min(Math.max(y + dy, top), y + h - min);
+          h += y - ny;
+          y = ny;
+        } else h = Math.min(Math.max(h + dy, min), it.h - y);
+        s.updateItems({ [g.id]: { bars: it.bars.map((b, i) => (i === g.index ? { y, h } : b)) } });
+        break;
+      }
+      case 'endLabel': {
+        if (!g.moved) {
+          g.moved = true;
+          s.checkpoint();
+        }
+        const at = { x: g.orig.x + world.x - g.startWorld.x, y: g.orig.y + world.y - g.startWorld.y };
+        s.updateConnector(g.id, g.key === 'start' ? { startLabelAt: at } : { endLabelAt: at });
         break;
       }
       case 'tableBorder': {
@@ -1025,7 +1140,7 @@ export function Canvas() {
         }
         s.setTool('select');
         s.setSelected([g.id]);
-        if (g.type === 'sticky' || g.type === 'text' || g.type === 'task' || g.type === 'code') s.startEditing(g.id);
+        if (g.type === 'sticky' || g.type === 'text' || g.type === 'task' || g.type === 'code' || g.type === 'lifeline') s.startEditing(g.id);
         // A new table: type in its first cell (a dragged-out table may need taller rows for its text size).
         if (g.type === 'table') {
           startCellEdit(g.id, 0, 0);
@@ -1047,6 +1162,13 @@ export function Canvas() {
         if (g.id) {
           s.setTool('select');
           s.setSelected([g.id]);
+          // Both ends on lifelines: it is a sequence message (straight, a call), part of drawing it.
+          const made = useBoard.getState().connectors[g.id];
+          if (made && isPinned(made.from) && isPinned(made.to) && s.items[made.from.itemId]?.type === 'lifeline' && s.items[made.to.itemId]?.type === 'lifeline') {
+            s.updateConnector(g.id, messagePatch(made.seq ?? 'call'));
+          }
+        } else if (g.select) {
+          s.setSelected([g.select]);
         } else if (g.quick) {
           // Clicked a connect dot without dragging: add a connected copy and
           // start typing into it, like Miro.

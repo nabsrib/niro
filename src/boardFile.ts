@@ -2,6 +2,12 @@ import {
   ARROW_HEADS,
   TASK_STATUSES,
   TREE_LAYOUTS,
+  FRAGMENT_OPS,
+  LIFELINE_HEADS,
+  MESSAGE_KINDS,
+  type FragmentOp,
+  type LifelineHead,
+  type MessageKind,
   type ArrowHead,
   type Bend,
   type Connector,
@@ -100,6 +106,7 @@ type Raw = Record<string, unknown>;
 const isObj = (v: unknown): v is Raw => typeof v === 'object' && v !== null && !Array.isArray(v);
 const num = (v: unknown, fallback: number) => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
 const str = (v: unknown, fallback: string) => (typeof v === 'string' ? v : fallback);
+const isVec = (v: unknown): v is Raw => isObj(v) && Number.isFinite(v.x) && Number.isFinite(v.y);
 const color = (v: unknown, fallback: string) =>
   typeof v === 'string' && /^(#[0-9a-f]{3,8}|transparent)$/i.test(v) ? v : fallback;
 
@@ -257,6 +264,24 @@ function sanitizeItem(raw: unknown): Item | null {
   // Tables: rows, columns, sizes and cells (their text is rebuilt from the cells).
   const table = type === 'table' ? sanitizeTable(raw) : null;
   if (type === 'table' && !table) return null;
+  // Sequence diagrams: lifeline head and activation bars; fragment operator and sections.
+  if (type === 'lifeline') {
+    if (typeof raw.head === 'string' && (LIFELINE_HEADS as string[]).includes(raw.head) && raw.head !== 'box') extras.head = raw.head as LifelineHead;
+    if (Array.isArray(raw.bars)) {
+      const bars = raw.bars
+        .filter((b): b is Raw => isObj(b) && Number.isFinite(b.y) && Number.isFinite(b.h) && (b.h as number) > 0)
+        .slice(0, 100)
+        .map((b) => ({ y: b.y as number, h: b.h as number }));
+      if (bars.length) extras.bars = bars;
+    }
+  }
+  if (type === 'fragment') {
+    extras.operator = typeof raw.operator === 'string' && (FRAGMENT_OPS as string[]).includes(raw.operator) ? (raw.operator as FragmentOp) : 'alt';
+    if (Array.isArray(raw.dividers)) {
+      const dividers = raw.dividers.filter((d): d is number => typeof d === 'number' && d > 0 && d < 1).slice(0, 20);
+      if (dividers.length) extras.dividers = dividers;
+    }
+  }
   if (type === 'icon') extras.icon = typeof raw.icon === 'string' && /^[a-z0-9-]{1,40}$/.test(raw.icon) ? raw.icon : 'star';
   // Thin strokes (e.g. a straight line) may legitimately be narrower than shapes.
   const minSize = type === 'path' ? 0.5 : MIN_ITEM_SIZE;
@@ -290,7 +315,8 @@ function sanitizeEndpoint(raw: unknown, itemIds: Set<string>): Endpoint | null {
   }
   if (raw.kind === 'item' && typeof raw.itemId === 'string' && itemIds.has(raw.itemId)) {
     const side = SIDES.includes(raw.side as Side) ? (raw.side as Side) : null;
-    return { kind: 'item', itemId: raw.itemId, side };
+    // Pinned to a lifeline (sequence messages).
+    return { kind: 'item', itemId: raw.itemId, side, ...(Number.isFinite(raw.at) ? { at: raw.at as number } : {}) };
   }
   return null;
 }
@@ -331,6 +357,10 @@ function sanitizeConnector(raw: unknown, itemIds: Set<string>): Connector | null
     ...(raw.branch === true ? { branch: true } : {}),
     ...(typeof raw.startLabel === 'string' && raw.startLabel.trim() ? { startLabel: raw.startLabel.slice(0, 40) } : {}),
     ...(typeof raw.endLabel === 'string' && raw.endLabel.trim() ? { endLabel: raw.endLabel.slice(0, 40) } : {}),
+    ...(isVec(raw.startLabelAt) ? { startLabelAt: { x: raw.startLabelAt.x as number, y: raw.startLabelAt.y as number } } : {}),
+    ...(isVec(raw.endLabelAt) ? { endLabelAt: { x: raw.endLabelAt.x as number, y: raw.endLabelAt.y as number } } : {}),
+    ...(typeof raw.seq === 'string' && (MESSAGE_KINDS as string[]).includes(raw.seq) ? { seq: raw.seq as MessageKind } : {}),
+    ...(raw.numbered === true ? { numbered: true } : {}),
   };
 }
 

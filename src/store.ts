@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { BoardMeta, Box, Camera, Connector, Endpoint, Item, PenMode, ShapeKind, Side, TextRun, Tool, TreeLayout, Vec } from './types';
+import type { BoardMeta, Box, Camera, Connector, Endpoint, Item, LifelineHead, PenMode, ShapeKind, Side, TextRun, Tool, TreeLayout, Vec } from './types';
 import { boundsOf, fitCamera, uid, zoomCameraAt } from './geometry';
 import { ITEM_DEFAULTS } from './defaults';
 import { connectorGeometry, makeConnector, resolveConnector } from './connectors';
@@ -41,7 +41,7 @@ import {
 } from './trees';
 
 type Clip = { items: Item[]; connectors: Connector[] };
-type ConnectorPatch = Partial<Pick<Connector, 'style' | 'startArrow' | 'endArrow' | 'strokeWidth' | 'stroke' | 'bend' | 'bends' | 'channel' | 'dash' | 'label' | 'labelAt' | 'labelSize' | 'labelColor' | 'startLabel' | 'endLabel'>>;
+type ConnectorPatch = Partial<Pick<Connector, 'style' | 'startArrow' | 'endArrow' | 'strokeWidth' | 'stroke' | 'bend' | 'bends' | 'channel' | 'dash' | 'label' | 'labelAt' | 'labelSize' | 'labelColor' | 'startLabel' | 'endLabel' | 'startLabelAt' | 'endLabelAt' | 'seq' | 'numbered'>>;
 
 const PASTE_OFFSET = 24;
 
@@ -105,6 +105,9 @@ export interface BoardState {
   framePreset: FramePreset;
   /** Rectangle tool: the shape a new rectangle gets (shapes.ts). */
   shapeKind: ShapeKind;
+  /** Lifeline tool: the head a new lifeline gets (sequence diagrams). */
+  lifelineHead: LifelineHead;
+  setLifelineHead(head: LifelineHead): void;
   /**
    * While a frame is dragged over a slide deck: where it would be inserted
    * (slide index) and the insertion line to draw, in world coordinates.
@@ -335,6 +338,7 @@ export const useBoard = create<BoardState>()((set, get) => ({
   focusId: null,
   framePreset: 'custom',
   shapeKind: 'rect',
+  lifelineHead: 'box',
   deckDrop: null,
   treeDrop: null,
   stackDrop: null,
@@ -421,6 +425,7 @@ export const useBoard = create<BoardState>()((set, get) => ({
   setFocus: (focusId) => set({ focusId }),
   setFramePreset: (framePreset) => set({ framePreset }),
   setShapeKind: (shapeKind) => set({ shapeKind }),
+  setLifelineHead: (lifelineHead) => set({ lifelineHead }),
   reorderSlides: (ids) => {
     const s = get();
     const decks = new Map<string, string[]>();
@@ -853,6 +858,13 @@ export const useBoard = create<BoardState>()((set, get) => ({
     if (!canQuickCreate(src)) return null;
     const box = quickCreateBox(src, side, s.items, s.order);
     const item: Item = { ...src, ...box, id: uid(), text: '' };
+    // A lifeline: the next participant beside it, at the same height, without a line between them.
+    if (src.type === 'lifeline') {
+      const next: Item = { ...item, y: src.y, h: src.h, bars: undefined };
+      s.checkpoint();
+      set((st) => ({ items: { ...st.items, [next.id]: next }, order: [...st.order, next.id] }));
+      return next.id;
+    }
     const link = makeConnector(
       { kind: 'item', itemId: src.id, side },
       { kind: 'item', itemId: item.id, side: OPPOSITE[side] },
@@ -1122,7 +1134,8 @@ export const useBoard = create<BoardState>()((set, get) => ({
     for (const id of ids) {
       const it = s.items[id];
       // Text, pen strokes and icons are colored by their lines; a table's color is its header row.
-      if (it) patches[id] = it.type === 'text' || it.type === 'path' || it.type === 'icon' ? { color } : { fill: color };
+      // Fragments (sequence diagrams) are colored by their outline too.
+      if (it) patches[id] = it.type === 'text' || it.type === 'path' || it.type === 'icon' || it.type === 'fragment' ? { color } : { fill: color };
       if (s.connectors[id]) s.updateConnector(id, { stroke: color });
     }
     s.updateItems(patches);

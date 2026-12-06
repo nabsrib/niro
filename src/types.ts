@@ -21,7 +21,19 @@ export type ItemType =
   | 'task'
   | 'code'
   | 'table'
-  | 'icon';
+  | 'icon'
+  | 'lifeline'
+  | 'fragment';
+
+/** How a sequence diagram lifeline's head looks: a box, a stick-figure actor, or a database. */
+export type LifelineHead = 'box' | 'actor' | 'database';
+export const LIFELINE_HEADS: LifelineHead[] = ['box', 'actor', 'database'];
+/** A sequence diagram fragment's operator (its corner tag). */
+export type FragmentOp = 'alt' | 'opt' | 'loop' | 'par' | 'break' | 'critical';
+export const FRAGMENT_OPS: FragmentOp[] = ['alt', 'opt', 'loop', 'par', 'break', 'critical'];
+/** A sequence diagram message: a call (filled arrow), an asynchronous message (open arrow) or a reply (dashed). */
+export type MessageKind = 'call' | 'async' | 'reply';
+export const MESSAGE_KINDS: MessageKind[] = ['call', 'async', 'reply'];
 
 /** One table cell (tables.ts): its text and its own style; all optional, an empty cell is left out. */
 export interface TableCell {
@@ -65,7 +77,9 @@ export type ShapeKind =
   | 'bubble'
   | 'class'
   | 'entity'
-  | 'actor';
+  | 'actor'
+  | 'startState'
+  | 'endState';
 
 /** How a mind map / tree is laid out: branches on both sides, all to the right, or top-down (org chart). */
 export type TreeLayout = 'mind' | 'right' | 'org';
@@ -182,6 +196,14 @@ export interface Item extends Box {
   header?: boolean;
   /** Icons only: which icon (iconLibrary.ts); its lines are drawn in `color`, `text` is an optional label. */
   icon?: string;
+  /** Lifelines only (sequence.ts): how the head looks (absent = box); `text` is the name, `fill` the head color. */
+  head?: LifelineHead;
+  /** Lifelines only: activation bars (busy), each `y` from the item's top and `h` tall, in world units. */
+  bars?: { y: number; h: number }[];
+  /** Fragments only: the corner tag; `text` holds one condition per line, one per section. */
+  operator?: FragmentOp;
+  /** Fragments only: dashed lines splitting it into sections ("else"), as fractions of its height. */
+  dividers?: number[];
   /** Tags on the item (short words); the search bar can filter the board by them. */
   tags?: string[];
   /** Comment pins only: the messages, oldest first. */
@@ -248,7 +270,16 @@ export type Side = 'top' | 'right' | 'bottom' | 'left';
  */
 export type Endpoint =
   | { kind: 'point'; x: number; y: number }
-  | { kind: 'item'; itemId: string; side: Side | null };
+  | {
+      kind: 'item';
+      itemId: string;
+      side: Side | null;
+      /**
+       * Lifelines: the end is pinned to the dashed line this far (world units)
+       * below the lifeline's top, instead of meeting the outline.
+       */
+      at?: number;
+    };
 
 export type ConnectorStyle = 'straight' | 'elbow' | 'curved';
 
@@ -338,6 +369,13 @@ export interface Connector {
   /** Small text near the start / the end (UML multiplicity like `1`, `*`, `0..1`); absent = none. */
   startLabel?: string;
   endLabel?: string;
+  /** Where the end labels were dragged to: offsets (world units) from where they sit by themselves. */
+  startLabelAt?: Vec;
+  endLabelAt?: Vec;
+  /** A sequence diagram message (sequence.ts): always straight; between two lifelines it stays level. */
+  seq?: MessageKind;
+  /** Messages: number the messages of this diagram (1, 2, 3… top to bottom). */
+  numbered?: boolean;
 }
 
 /** What the pen tool does: draw a solid stroke, draw a see-through highlight, or erase strokes. */
@@ -348,7 +386,7 @@ export type Tool = 'select' | 'hand' | 'connector' | 'pen' | 'comment' | Creatio
 
 export type CreationTool = Exclude<ItemType, 'path' | 'image' | 'emoji' | 'link' | 'comment' | 'icon'>;
 
-export const CREATION_TOOLS: CreationTool[] = ['sticky', 'text', 'rect', 'ellipse', 'frame', 'task', 'code', 'table'];
+export const CREATION_TOOLS: CreationTool[] = ['sticky', 'text', 'rect', 'ellipse', 'frame', 'task', 'code', 'table', 'lifeline', 'fragment'];
 
 export function isCreationTool(tool: Tool): tool is CreationTool {
   return (CREATION_TOOLS as string[]).includes(tool);

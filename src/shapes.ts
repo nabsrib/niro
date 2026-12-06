@@ -23,6 +23,8 @@ export const SHAPES: { kind: ShapeKind; label: string }[] = [
   { kind: 'class', label: 'UML class (sections split by a "--" line)' },
   { kind: 'entity', label: 'Database table (first line is the name)' },
   { kind: 'actor', label: 'Actor (use case)' },
+  { kind: 'startState', label: 'Start state (UML)' },
+  { kind: 'endState', label: 'End state (UML)' },
 ];
 
 /** What a new shape starts with when placed (text, color, text size); others start empty. */
@@ -30,7 +32,20 @@ export const SHAPE_START: Partial<Record<ShapeKind, Partial<Item>>> = {
   class: { text: 'ClassName\n--\n- name: string\n--\n+ save(): void', fill: '#FFFFFF', fontSize: 16 },
   entity: { text: 'table_name\nid  PK\nname\nowner_id  FK', fill: '#A6CCF5', fontSize: 16 },
   actor: { text: 'Actor', fontSize: 16 },
+  startState: { fill: '#1A1A1A', borderWidth: 0 },
+  endState: { fill: '#FFFFFF', border: '#1A1A1A', borderWidth: 3 },
 };
+
+/** UML start / end states: circles (connectors meet the circle; no text inside). */
+export const isStateDot = (kind: ShapeKind) => kind === 'startState' || kind === 'endState';
+
+/** The filled dot inside an end state (filled with the border color), or null for other shapes. */
+export function stateDotPath(kind: ShapeKind, w: number, h: number): string | null {
+  if (kind !== 'endState') return null;
+  const rx = w * 0.27;
+  const ry = h * 0.27;
+  return `M ${r(w / 2 - rx)} ${r(h / 2)} A ${r(rx)} ${r(ry)} 0 1 0 ${r(w / 2 + rx)} ${r(h / 2)} A ${r(rx)} ${r(ry)} 0 1 0 ${r(w / 2 - rx)} ${r(h / 2)} Z`;
+}
 
 /** Text color of a class / table row: a chosen text color, else readable on what is behind it. */
 export function compartmentColor(it: Item, header: boolean): string {
@@ -188,6 +203,13 @@ export function shapePolygon(kind: ShapeKind, w: number, h: number): Vec[] | nul
       }
       return pts;
     }
+    case 'startState':
+    case 'endState':
+      // Many corners: connectors meet the circle.
+      return Array.from({ length: 32 }, (_, i) => {
+        const a = (i / 32) * Math.PI * 2;
+        return { x: w / 2 + (Math.cos(a) * w) / 2, y: h / 2 + (Math.sin(a) * h) / 2 };
+      });
     case 'arrow':
       return [
         { x: 0, y: h * 0.25 },
@@ -211,6 +233,10 @@ export function shapePath(kind: ShapeKind, w: number, h: number, inset = 0): str
   const W = Math.max(w - inset * 2, 1);
   const H = Math.max(h - inset * 2, 1);
   const o = inset;
+  if (isStateDot(kind)) {
+    // A true circle (its polygon is only for connectors).
+    return `M ${r(o)} ${r(o + H / 2)} A ${r(W / 2)} ${r(H / 2)} 0 1 0 ${r(o + W)} ${r(o + H / 2)} A ${r(W / 2)} ${r(H / 2)} 0 1 0 ${r(o)} ${r(o + H / 2)} Z`;
+  }
   const poly = shapePolygon(kind, W, H);
   if (poly) return pathOf(poly.map((p) => ({ x: p.x + o, y: p.y + o })));
   switch (kind) {
@@ -347,4 +373,6 @@ export const SHAPE_SIZES: Partial<Record<ShapeKind, { w: number; h: number }>> =
   entity: { w: 200, h: 150 },
   actor: { w: 90, h: 160 },
   bubble: { w: 220, h: 150 },
+  startState: { w: 36, h: 36 },
+  endState: { w: 40, h: 40 },
 };

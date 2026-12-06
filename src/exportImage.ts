@@ -14,10 +14,12 @@ import {
   isCompartmentShape,
   shapeOf,
   shapePath,
+  stateDotPath,
   textInset,
 } from './shapes';
 import { TABLE_LINE, cellKey, tableLayout } from './tables';
 import { iconLabelH, iconPath } from './iconLibrary';
+import { barWidth, fragmentSections, fragmentTab, guardText, headHeight, messageNumbers, numberedLabel } from './sequence';
 import { textOn } from './colors';
 import { FLEX_V, FONT_FAMILY, fontCss, textAlign, textColor, textVAlign, type HAlign, type VAlign } from './textStyle';
 
@@ -509,6 +511,55 @@ function renderItem(it: Item, opts: SvgOptions, cropped: boolean, idx: number): 
       const look: TextLook = { size: it.fontSize, color: it.color, align: 'center', valign: 'middle' };
       return icon + (textMode === 'html' ? htmlText(box, it.text, look, true) : svgText(box, it.text, look, measure));
     }
+    case 'lifeline': {
+      // Head (box, actor or database) with the name, the dashed line, then the activation bars.
+      const hh = headHeight(it);
+      const lx = it.x + it.w / 2;
+      const ink = '#1A1A1A';
+      let out = `<line x1="${lx}" x2="${lx}" y1="${it.y + hh}" y2="${it.y + it.h}" stroke="#6B6B76" stroke-width="${line(1.5)}" stroke-dasharray="${dashArray('dashed', 1.5)}"/>`;
+      const bw = barWidth(it);
+      for (const b of it.bars ?? []) {
+        out += `<rect x="${lx - bw / 2}" y="${it.y + b.y}" width="${bw}" height="${b.h}" fill="#FFFFFF" stroke="${ink}" stroke-width="${line(1.5)}"/>`;
+      }
+      const head = it.head ?? 'box';
+      let nameBox: Box;
+      let nameColor = textOn(it.fill);
+      if (head === 'actor') {
+        const fig = Math.min(it.w * 0.45, 60);
+        out += `<path transform="translate(${lx - fig * 0.35} ${it.y})" d="${shapePath('actor', fig * 0.7, fig / 0.7, 1)}" fill="${it.fill}" stroke="${ink}" stroke-width="${line(1.5)}" stroke-linecap="round"/>`;
+        nameBox = { x: it.x, y: it.y + fig, w: it.w, h: hh - fig };
+        nameColor = ink;
+      } else if (head === 'database') {
+        out += `<path transform="translate(${it.x} ${it.y})" d="${shapePath('cylinder', it.w, hh, 1)}" fill="${it.fill}" stroke="${ink}" stroke-width="${line(1.5)}"/>`;
+        nameBox = { x: it.x + it.fontSize * 0.4, y: it.y + hh * 0.18, w: it.w - it.fontSize * 0.8, h: hh * 0.82 };
+      } else {
+        out += `<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${hh}" rx="4" fill="${it.fill}" stroke="${ink}" stroke-width="${line(1.5)}"/>`;
+        nameBox = { x: it.x + it.fontSize * 0.5, y: it.y, w: it.w - it.fontSize, h: hh };
+      }
+      if (it.text) {
+        const look: TextLook = { size: it.fontSize, color: nameColor, align: 'center', valign: 'middle', bold: head === 'actor' };
+        out += textMode === 'html' ? htmlText(nameBox, it.text, look, false) : svgText(nameBox, it.text, look, measure);
+      }
+      return out;
+    }
+    case 'fragment': {
+      // Outline, the operator tag, dashed section lines and the conditions in brackets.
+      const tab = fragmentTab(it);
+      const sw = line(1.5);
+      const notch = it.fontSize * 0.6;
+      let out =
+        `<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" fill="none" stroke="${it.color}" stroke-width="${sw}"/>` +
+        `<path d="M ${it.x} ${it.y} H ${it.x + tab.w} V ${it.y + tab.h - notch} L ${it.x + tab.w - notch} ${it.y + tab.h} H ${it.x} Z" fill="#FFFFFF" stroke="${it.color}" stroke-width="${sw}"/>` +
+        `<text x="${it.x + (tab.w - it.fontSize * 0.4) / 2}" y="${it.y + tab.h / 2}" text-anchor="middle" dominant-baseline="central" font-family="${esc(FONT_FAMILY)}" font-size="${it.fontSize}" font-weight="700" fill="${it.color}">${esc(it.operator ?? 'alt')}</text>`;
+      fragmentSections(it).forEach((sec, i) => {
+        if (i > 0) out += `<line x1="${it.x}" x2="${it.x + it.w}" y1="${it.y + sec.top}" y2="${it.y + sec.top}" stroke="${it.color}" stroke-width="${sw}" stroke-dasharray="${dashArray('dashed', 1.5)}"/>`;
+        if (!sec.guard) return;
+        const gx = it.x + (i === 0 ? tab.w + 8 : 8);
+        const gy = it.y + (i === 0 ? tab.h / 2 : sec.top + 4 + it.fontSize * 0.7);
+        out += `<text x="${gx}" y="${gy}" dominant-baseline="central" font-family="${esc(FONT_FAMILY)}" font-size="${it.fontSize}" font-style="italic" fill="${it.color}" xml:space="preserve">${esc(guardText(sec.guard))}</text>`;
+      });
+      return out;
+    }
     case 'image': {
       // The picture comes in as a data URL (the export loads them first); missing ones show as a grey box.
       const href = it.src ? opts.images?.[it.src] : undefined;
@@ -564,6 +615,9 @@ function renderItem(it: Item, opts: SvgOptions, cropped: boolean, idx: number): 
         return compartmentSvg(it, bw, stroke, idx);
       } else if (it.type === 'rect' && kind !== 'rect') {
         shape = `<path transform="translate(${it.x} ${it.y})" d="${shapePath(kind, it.w, it.h, bw / 2)}" fill="${it.fill}"${stroke}/>`;
+        // UML end state: the dot inside the ring.
+        const dot = stateDotPath(kind, it.w, it.h);
+        if (dot) shape += `<path transform="translate(${it.x} ${it.y})" d="${dot}" fill="${borderColor(it)}"/>`;
       } else if (it.type === 'rect') {
         shape = `<rect x="${it.x + bw / 2}" y="${it.y + bw / 2}" width="${it.w - bw}" height="${it.h - bw}" rx="2" fill="${it.fill}"${stroke}/>`;
       } else {
@@ -642,12 +696,23 @@ function endShapes(g: ConnectorGeometry, c: Connector, width: number): string {
   return heads + labels;
 }
 
-function renderConnector(c: Connector, items: ItemMap, opts: SvgOptions, idx: number): string {
+function renderConnector(c: Connector, items: ItemMap, opts: SvgOptions, idx: number, num?: number): string {
   const g = connectorGeometry(c, items);
   if (!g) return '';
   const width = Math.max(c.strokeWidth, 1 / opts.pxPerUnit);
   let out = '';
   let mask = '';
+  const text = numberedLabel(c.label, num);
+  if (text && c.seq) {
+    // A sequence message: its text just above the line, which isn't cut.
+    const size = c.labelSize ?? LABEL_DEFAULTS.size;
+    const at = pointAlong(g.samples, c.labelAt ?? 0.5);
+    const look: TextLook = { size, color: c.labelColor ?? LABEL_DEFAULTS.color, align: 'center', valign: 'bottom' };
+    const box = { x: at.x - size * 14, y: at.y - size * 1.5 - c.strokeWidth - 2, w: size * 28, h: size * 1.5 };
+    out += `<path d="${g.d}" fill="none" stroke="${c.stroke}" stroke-width="${width}"${dashAttr(c, width)} stroke-linecap="round" stroke-linejoin="round"/>`;
+    out += endShapes(g, c, width);
+    return out + (opts.textMode === 'html' ? htmlText(box, text, look, false) : svgText(box, text, look, opts.measure, LABEL_LINE_HEIGHT));
+  }
   if (c.label) {
     const size = c.labelSize ?? LABEL_DEFAULTS.size;
     const color = c.labelColor ?? LABEL_DEFAULTS.color;
@@ -696,9 +761,11 @@ export interface SvgOptions {
  */
 export function contentToSvg(content: ExportContent, allItems: ItemMap, opts: SvgOptions): string {
   const b = content.bounds;
+  // Message numbers of sequence diagrams in the picture.
+  const numbers = messageNumbers(Object.fromEntries(content.connectors.map((c) => [c.id, c])), allItems);
   const body = [
     ...content.items.map((it, i) => renderItem(it, opts, content.cropped, i)),
-    ...content.connectors.map((c, i) => renderConnector(c, allItems, opts, i)),
+    ...content.connectors.map((c, i) => renderConnector(c, allItems, opts, i, numbers.get(c.id))),
   ].join('\n');
   const bg = opts.background ? `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="${opts.background}"/>` : '';
   return (

@@ -17,7 +17,7 @@ export const OPPOSITE: Record<Side, Side> = {
  * copy would carry all its cells.
  */
 export const canQuickCreate = (it: Item | undefined): it is Item =>
-  !!it && it.type !== 'text' && it.type !== 'frame' && it.type !== 'path' && it.type !== 'table';
+  !!it && it.type !== 'text' && it.type !== 'frame' && it.type !== 'path' && it.type !== 'table' && it.type !== 'fragment';
 
 /**
  * Where a same-size copy of `src` goes when created from its `side` dot:

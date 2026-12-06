@@ -4,6 +4,7 @@ import { useBoard } from '../store';
 import { cullRect, keepRendered, visibleConnectors } from '../culling';
 import { LABEL_DEFAULTS, connectorGeometry, dashArray, endLabels, pointAlong } from '../connectors';
 import type { Item } from '../types';
+import { messageNumbers, numberedLabel } from '../sequence';
 import { TextEditor } from './ItemView';
 
 /** Room the label's foreignObject gives the text, in multiples of the font size; the label centers inside it. */
@@ -35,7 +36,9 @@ const ConnectorView = memo(function ConnectorView({ id }: { id: string }) {
   const toItem = useBoard((s) => (c?.to.kind === 'item' ? s.items[c.to.itemId] : undefined));
   const selected = useBoard((s) => s.selected.includes(id));
   const editing = useBoard((s) => s.editingId === id);
-  const showLabel = !!c?.label || editing;
+  // Sequence messages with numbering on show "3. label".
+  const num = useBoard((s) => (c?.seq ? messageNumbers(s.connectors, s.items).get(id) : undefined));
+  const showLabel = !!c?.label || editing || num !== undefined;
 
   // Measure the label so the line can be cut where the text sits.
   const labelRef = useRef<HTMLDivElement>(null);
@@ -66,17 +69,19 @@ const ConnectorView = memo(function ConnectorView({ id }: { id: string }) {
   const g = connectorGeometry(c, items);
   if (!g) return null;
 
-  const at = showLabel ? pointAlong(g.samples, c.labelAt ?? 0.5) : null;
-  const maskId = `connector-label-${id}`;
-  const mask = at && labelSize ? `url(#${maskId})` : undefined;
-  const margin = c.strokeWidth * 2 + 20;
   const fontSize = c.labelSize ?? LABEL_DEFAULTS.size;
+  // A sequence message's text sits just above its line (the line isn't cut).
+  const on = showLabel ? pointAlong(g.samples, c.labelAt ?? 0.5) : null;
+  const at = on && c.seq && labelSize ? { x: on.x, y: on.y - labelSize.h / 2 - c.strokeWidth - 2 } : on;
+  const maskId = `connector-label-${id}`;
+  const mask = at && labelSize && !c.seq ? `url(#${maskId})` : undefined;
+  const margin = c.strokeWidth * 2 + 20;
   const box = { w: LABEL_BOX.w * fontSize, h: LABEL_BOX.h * fontSize };
   const ends = endLabels(g, c);
 
   return (
     <g data-connector-id={id}>
-      {at && labelSize && (
+      {at && labelSize && !c.seq && (
         <mask
           id={maskId}
           maskUnits="userSpaceOnUse"
@@ -167,7 +172,7 @@ const ConnectorView = memo(function ConnectorView({ id }: { id: string }) {
               {editing ? (
                 <TextEditor id={id} initial={c.label ?? ''} placeholder="Label" className="connector__label-text" />
               ) : (
-                <div className="connector__label-text">{c.label}</div>
+                <div className="connector__label-text">{numberedLabel(c.label, num)}</div>
               )}
             </div>
           </div>

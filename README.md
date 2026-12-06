@@ -117,8 +117,18 @@ small optional server adds what makes a whiteboard a team tool:
   inside (pill, diamond, parallelogram, document and cylinder are the flowchart shapes); O for an ellipse. Change
   a shape later from its toolbar. Connectors meet a shape's real outline (a diamond's corners, a triangle's sides).
 - **Diagram shapes**: **UML class** (name, fields and methods in sections; press Enter twice or type `--` to
-  start a new section; the text shrinks to fit when the box is small), **database table** (first line is the
-  table name in a coloured header, one column per line) and **actor** (stick figure with its name underneath).
+  start a new section; the box grows taller while you type rows), **database table** (first line is the
+  table name in a coloured header, one column per line), **actor** (stick figure with its name underneath) and
+  the UML **start / end states** (a filled dot, a dot in a ring).
+- **Sequence diagrams**: **lifelines** (Q; a box, actor or database head with a dashed line down; the dot on its
+  right adds the next participant). Drag from a lifeline's line to another for a **message** (it stays level and
+  pinned to both lifelines; drag back onto the same line for a message to itself); drag a message up or down to
+  move it; its toolbar sets **call / async / reply** and turns on **numbering** (1, 2, 3… top to bottom, kept up
+  to date). **Activation bars** (lifeline toolbar; drag, resize by the ends, remove with ×) and **fragments**
+  (alt, opt, loop, par, break, critical; sections with dashed lines and a condition per section). A Sequence
+  diagram template shows it all.
+- **End labels** of a line (UML multiplicity like `1`, `*`) can be dragged to where you want them (double-click
+  puts one back).
 - **Borders** on rectangles, shapes and ellipses: color, width (or none) and pattern (solid, dashed, dotted).
 - **Mind maps and org charts** (M, the toolbar button, or "Start a mind map" on a selected shape): type in the
   central node, then **Tab** adds a child and **Enter** a sibling (Shift+Enter is a new line); an empty new node
@@ -336,6 +346,7 @@ phone ──Wi-Fi──► your computer :5173 (Vite: the app)
 | I | Add an image (pick a file); Ctrl+V pastes a copied picture |
 | J / K / C | Emoji / link card (Ctrl+V pastes a web address as one) / comment |
 | D / B / U | Task card / code block / table |
+| Q | Lifeline (sequence diagram); drag from its dashed line to another lifeline for a message |
 | W | Icon library |
 | Shift+T | Templates gallery |
 | M | Mind map (from the selected shape, or a new one) |
@@ -458,6 +469,9 @@ niro/
 - `src/tables.ts`: tables (layout, cells by row / column id, insert / move / delete, resizing, spreadsheet paste, files; pure);
   `src/tableActions.ts`: picked cells, edits, keys, paste / copy; `src/components/TableView.tsx`: the table on the board,
   cell editor, row / column handles, table toolbar
+- `src/sequence.ts`: sequence diagrams (lifeline heads, pinned message ends, activation bars, message numbers,
+  fragment sections; pure); `src/components/SequenceItems.tsx`: lifelines and fragments on the board and their
+  toolbar parts (message kind / numbering, lifeline head / activation bar, fragment operator / sections)
 - `src/iconLibrary.ts`: the icons (line drawings, categories, search; pure); `src/iconActions.ts`: placing / swapping icons;
   `src/components/IconPanel.tsx`: the icon library panel
 - `src/codeHighlight.ts`: code colors (pure); `src/tags.ts`: tags, colors, tag filter; `src/mentions.ts`: @mentions (pure + seen list)
@@ -539,8 +553,10 @@ niro/
 - [x] Workshop tools (timer, voting, private mode, reactions), boards dashboard, board look, PDF export, minimap
 - [x] Content items: embeds, task cards, code blocks, link previews; tags and tag filter, stickies from a list, @mentions, kanban insertion line
 - [x] Tables (type in cells, rows / columns, spreadsheet paste) and an icon library (general and architecture icons)
-- [ ] Sequence diagrams (lifelines and messages)
-- [ ] Board history (see and restore earlier versions)
+- [x] Sequence diagrams (lifelines, messages, activation bars, fragments, numbering), UML start / end states,
+  draggable end labels, class boxes that grow while typing
+- [ ] Polish round: mind map and template extras, account and organising extras, phone / tablet touch
+- [ ] Board history as commits: save a version with a message, look back, compare, restore or copy
 - [ ] HTTPS and a production setup, before putting niro on the internet
 - [ ] Level of detail when zoomed far out, and a spatial index for 50k+ items
 - [ ] Typing together in one item (letter-by-letter merging)

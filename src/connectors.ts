@@ -1,6 +1,7 @@
 import type { ArrowHead, Bend, Box, Connector, ElbowChannel, Endpoint, Item, LineDash, Side, Vec } from './types';
 import { boundsOf, containsPoint, uid } from './geometry';
 import { polygonExit, shapeOf } from './shapes';
+import { SELF_LOOP, clampAt, headHeight, isPinned, lineX, pinnedPoint } from './sequence';
 
 export const SIDES: Side[] = ['top', 'right', 'bottom', 'left'];
 
@@ -79,6 +80,8 @@ function aimPoint(e: Endpoint, items: ItemMap): Vec | null {
   if (e.kind === 'point') return { x: e.x, y: e.y };
   const it = items[e.itemId];
   if (!it) return null;
+  // Pinned to a lifeline: the spot on its dashed line.
+  if (isPinned(e) && it.type === 'lifeline') return { x: lineX(it), y: it.y + clampAt(it, e.at) };
   return e.side ? sidePoint(it, e.side) : center(it);
 }
 
@@ -86,6 +89,10 @@ function resolveEnd(e: Endpoint, other: Vec, items: ItemMap): { p: Vec; dir: Vec
   if (e.kind === 'point') return { p: { x: e.x, y: e.y }, dir: null };
   const it = items[e.itemId];
   if (!it) return null;
+  if (isPinned(e) && it.type === 'lifeline') {
+    const p = pinnedPoint(it, e.at, other.x);
+    return { p, dir: { x: other.x >= lineX(it) ? 1 : -1, y: 0 } };
+  }
   if (e.side) {
     // On a polygon shape the side point is where the outline crosses toward that side's midpoint.
     const mid = sidePoint(it, e.side);
@@ -107,6 +114,26 @@ export function resolveConnector(c: Connector, items: ItemMap): Resolved | null 
   const aimA = aimPoint(c.from, items);
   const aimB = aimPoint(c.to, items);
   if (!aimA || !aimB) return null;
+  // Sequence diagram messages pinned to lifelines at both ends.
+  if (isPinned(c.from) && isPinned(c.to)) {
+    const la = items[c.from.itemId];
+    const lb = items[c.to.itemId];
+    if (la?.type === 'lifeline' && lb?.type === 'lifeline') {
+      if (la.id === lb.id) {
+        // To its own lifeline: both ends on the right side, looping out (see connectorGeometry).
+        const a = pinnedPoint(la, c.from.at, Infinity);
+        const b = pinnedPoint(la, c.to.at, Infinity);
+        if (Math.abs(b.y - a.y) < 8) b.y = a.y + 28;
+        return { a, b, da: { x: 1, y: 0 }, db: { x: 1, y: 0 } };
+      }
+      // Between two lifelines: level, at the start end's height.
+      const a = pinnedPoint(la, c.from.at, lineX(lb));
+      const b = pinnedPoint(lb, a.y - lb.y, lineX(la));
+      b.y = a.y;
+      const dir = b.x >= a.x ? 1 : -1;
+      return { a, b, da: { x: dir, y: 0 }, db: { x: -dir, y: 0 } };
+    }
+  }
   const A = resolveEnd(c.from, aimB, items);
   const B = resolveEnd(c.to, aimA, items);
   if (!A || !B) return null;
@@ -413,7 +440,10 @@ export function connectorGeometry(c: Connector, items: ItemMap): ConnectorGeomet
   if (!r0) return null;
   // Bend points are placed relative to the straight line between the ends as
   // resolved toward each other (the same line `bendFromPoint` measures against).
-  const bends = c.style === 'elbow' || len(sub(r0.b, r0.a)) < 1e-6 ? [] : bendsOf(c);
+  // Sequence diagram messages are always straight (no bends, no curves).
+  const style = c.seq ? 'straight' : c.style;
+  const self = !!c.seq && isPinned(c.from) && isPinned(c.to) && c.from.itemId === c.to.itemId;
+  const bends = style === 'elbow' || c.seq || len(sub(r0.b, r0.a)) < 1e-6 ? [] : bendsOf(c);
   const P = bends.map((bd) => bendPoint(r0.a, r0.b, bd));
   // A floating end then aims at its nearest bend point instead of the far end.
   let r = r0;
@@ -438,7 +468,7 @@ export function connectorGeometry(c: Connector, items: ItemMap): ConnectorGeomet
   const sampleCurve = (p0: Vec, p1: Vec, p2: Vec, p3: Vec) =>
     Array.from({ length: 13 }, (_, i) => bezier(p0, p1, p2, p3, i / 12));
 
-  if (c.style === 'curved' && P.length) {
+  if (style === 'curved' && P.length) {
     // A smooth curve through every bend point: one cubic segment per gap. At a
     // bend the curve runs parallel to the line between its neighbours; at the
     // ends it leaves along the side normal (or toward the first bend).
@@ -462,7 +492,7 @@ export function connectorGeometry(c: Connector, items: ItemMap): ConnectorGeomet
     d = `M ${fmt(a2)}` + segs.map((s, i) => ` C ${fmt(s.c1)} ${fmt(s.c2)} ${fmt(i === segs.length - 1 ? b2 : s.p3)}`).join('');
     samples = segs.flatMap((s, i) => sampleCurve(s.p0, s.c1, s.c2, s.p3).slice(i === 0 ? 0 : 1));
     addPoints = segs.map((s, i) => ({ index: i, p: bezier(s.p0, s.c1, s.c2, s.p3, 0.5) }));
-  } else if (c.style === 'curved') {
+  } else if (style === 'curved') {
     const k = Math.max(30, len(sub(b, a)) * 0.4);
     const da = r.da ?? norm(sub(b, a));
     const db = r.db ?? norm(sub(a, b));
@@ -477,7 +507,11 @@ export function connectorGeometry(c: Connector, items: ItemMap): ConnectorGeomet
     addPoints = [{ index: 0, p: bezier(a, c1, c2, b, 0.5) }];
   } else {
     let pts: Vec[];
-    if (c.style === 'elbow') {
+    if (self) {
+      // A message to its own lifeline: out to the right, down, and back.
+      const x = Math.max(a.x, b.x) + SELF_LOOP;
+      pts = [a, { x, y: a.y }, { x, y: b.y }, b];
+    } else if (style === 'elbow') {
       const obstacles = [endpointItem(c.from), endpointItem(c.to)]
         .map((id) => (id ? items[id] : undefined))
         .filter((it): it is Item => !!it);
@@ -498,7 +532,7 @@ export function connectorGeometry(c: Connector, items: ItemMap): ConnectorGeomet
     if (trimB) trimmed[lastI] = sub(trimmed[lastI], mul(tanB, Math.min(trimB, len(sub(trimmed[lastI], trimmed[lastI - 1])))));
     if (trimA) trimmed[0] = add(trimmed[0], mul(tanA, Math.min(trimA, len(sub(trimmed[1], trimmed[0])))));
     // Elbow corners are rounded; corners at bend points stay sharp, like Miro.
-    d = roundedPolyline(trimmed, c.style === 'elbow' ? 12 : 0);
+    d = roundedPolyline(trimmed, style === 'elbow' ? 12 : 0);
   }
 
   return {
@@ -545,7 +579,9 @@ export function endLabels(g: Pick<ConnectorGeometry, 'a' | 'b' | 'samples'>, c: 
   const place = (key: EndLabel['key'], text: string, tip: Vec, inward: Vec) => {
     const n = { x: -inward.y, y: inward.x };
     const p = add(add(tip, mul(inward, head * 1.6 + size * 0.6)), mul(n, size * 0.9));
-    out.push({ key, text, p, size });
+    // Dragged somewhere else: kept that far from its own spot (so it follows the line).
+    const moved = key === 'start' ? c.startLabelAt : c.endLabelAt;
+    out.push({ key, text, p: moved ? add(p, moved) : p, size });
   };
   if (c.startLabel) place('start', c.startLabel, g.a, norm(sub(S[1], S[0])));
   if (c.endLabel) place('end', c.endLabel, g.b, norm(sub(S[S.length - 2], S[S.length - 1])));
@@ -633,6 +669,8 @@ export function endpointAt(
 ): Endpoint {
   const it = itemAt(p, items, order, 8 / zoom, exclude);
   if (!it) return { kind: 'point', x: p.x, y: p.y };
+  // A lifeline below its head: pinned to the dashed line at that height (a sequence message).
+  if (it.type === 'lifeline' && p.y > it.y + headHeight(it)) return { kind: 'item', itemId: it.id, side: null, at: p.y - it.y };
   return { kind: 'item', itemId: it.id, side: snapSide(it, p, 16 / zoom) };
 }
 
