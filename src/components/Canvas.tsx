@@ -58,6 +58,9 @@ import { ConnectorLayer } from './ConnectorLayer';
 import { cullRect, keepRendered, visibleItems } from '../culling';
 import { scaleRuns } from '../richText';
 import { SelectionOverlay } from './SelectionOverlay';
+import { cellAt, resizeCol, resizeRow, spanOf, tableLayout } from '../tables';
+import { activeTableSel, fitTableRows, oneCell, setTableSel, startCellEdit } from '../tableActions';
+import { ICON_DRAG_TYPE, addIcon } from '../iconActions';
 import { DeckControls } from './DeckControls';
 import { RegionPicker } from './RegionPicker';
 
@@ -116,7 +119,11 @@ type Gesture =
   /** Freehand pen stroke; points are in world coordinates. */
   | { kind: 'draw'; points: Vec[]; color: string; width: number; highlight: boolean }
   /** Eraser drag: cuts away the parts of pen strokes it passes over. `last` is in world coordinates. */
-  | { kind: 'erase'; last: Vec; started: boolean };
+  | { kind: 'erase'; last: Vec; started: boolean }
+  /** Picking cells of the selected table by dragging from cell (r0, c0). */
+  | { kind: 'cells'; id: string; r0: number; c0: number }
+  /** Dragging the border after a table's column or row `index`; `size` is its width / height at the start. */
+  | { kind: 'tableBorder'; id: string; axis: 'col' | 'row'; index: number; startWorld: Vec; size: number; moved: boolean };
 
 /**
  * Sweep the eraser from its last point to `to`, cutting the covered parts out of
@@ -321,6 +328,18 @@ export function Canvas() {
       }
     }
 
+    // Drag a border between a table's columns or rows.
+    const tableBorder = attr(target, 'data-table-border');
+    const tableOf = attr(target, 'data-table-of');
+    const borderTable = tableOf ? s.items[tableOf] : undefined;
+    if (tableBorder && borderTable?.type === 'table') {
+      const L = tableLayout(borderTable);
+      const index = Number(attr(target, 'data-table-index'));
+      const axis = tableBorder === 'row' ? 'row' : 'col';
+      begin(e, { kind: 'tableBorder', id: borderTable.id, axis, index, startWorld: world, size: axis === 'row' ? L.rowH[index] : L.colW[index], moved: false });
+      return;
+    }
+
     // Drag out a connector from one of the side dots of the selected item.
     const side = attr(target, 'data-connect-side') as Side | null;
     const sourceId = attr(target, 'data-connect-item');
@@ -479,15 +498,45 @@ export function Canvas() {
       }
     }
 
-    // Double press on a sticky, shape or text (or a frame's title) edits its text. Detected here
-    // because pointer capture can retarget the dblclick event; the editor opens on release.
     const itemHit = attr(target, 'data-item-id');
     const itemUnder = itemHit ? s.items[itemHit] : undefined;
+
+    // Tables: a double press on a cell types in it. Once the table is the only thing selected, a
+    // press on a cell picks cells (drag for a block, Shift+click extends) instead of moving it;
+    // the move grip at its corner moves it.
+    if (itemUnder?.type === 'table' && !target.closest('[data-table-move]')) {
+      const cell = cellAt(itemUnder, world);
+      if (cell) {
+        const last = lastItemPress.current;
+        const now = performance.now();
+        if (!e.shiftKey && last && last.id === itemUnder.id && now - last.time < DOUBLE_PRESS_MS) {
+          lastItemPress.current = null;
+          if (!itemUnder.locked && !s.readOnly) {
+            s.setSelected([itemUnder.id]);
+            setTableSel(oneCell(itemUnder.id, cell.r, cell.c));
+            editOnRelease.current = itemUnder.id;
+          }
+          return;
+        }
+        lastItemPress.current = { id: itemUnder.id, time: now };
+        if (s.selected.length === 1 && s.selected[0] === itemUnder.id) {
+          const cur = activeTableSel()?.sel;
+          const anchor = e.shiftKey && cur ? { r: cur.r0, c: cur.c0 } : cell;
+          setTableSel({ id: itemUnder.id, r0: anchor.r, c0: anchor.c, r1: cell.r, c1: cell.c });
+          begin(e, { kind: 'cells', id: itemUnder.id, r0: anchor.r, c0: anchor.c });
+          return;
+        }
+      }
+    }
+
+    // Double press on a sticky, shape or text (or a frame's title) edits its text. Detected here
+    // because pointer capture can retarget the dblclick event; the editor opens on release.
     if (
       itemHit &&
       itemUnder &&
       !e.shiftKey &&
       itemUnder.type !== 'path' &&
+      itemUnder.type !== 'table' &&
       (!isFrame(itemUnder) || target.closest('[data-frame-title]'))
     ) {
       const last = lastItemPress.current;
@@ -500,8 +549,8 @@ export function Canvas() {
       lastItemPress.current = { id: itemHit, time: now };
     }
 
-    // Select / move items and connectors.
-    let hitId = attr(target, 'data-item-id') ?? attr(target, 'data-connector-id');
+    // Select / move items and connectors (a selected table moves by its grip).
+    let hitId = attr(target, 'data-table-move') ?? attr(target, 'data-item-id') ?? attr(target, 'data-connector-id');
     // A frame is grabbed by its title. Its body behaves like canvas (so you can
     // marquee inside it), unless the frame is already selected.
     if (
@@ -685,7 +734,7 @@ export function Canvas() {
         const lock =
           e.shiftKey ||
           origins.length > 1 ||
-          origins.some((o) => o.type === 'sticky' || o.type === 'image' || o.type === 'emoji') ||
+          origins.some((o) => o.type === 'sticky' || o.type === 'image' || o.type === 'emoji' || o.type === 'icon') ||
           (corner && origins.some((o) => o.type === 'text'));
         const b = g.bounds;
         const delta = { x: world.x - g.startWorld.x, y: world.y - g.startWorld.y };
@@ -792,6 +841,26 @@ export function Canvas() {
       case 'erase':
         eraseTo(g, world, s);
         break;
+      case 'cells': {
+        const it = s.items[g.id];
+        if (!it) return;
+        // Past the table's edge, the last row / column is meant.
+        const inside = { x: Math.min(Math.max(world.x, it.x), it.x + it.w - 0.01), y: Math.min(Math.max(world.y, it.y), it.y + it.h - 0.01) };
+        const cell = cellAt(it, inside);
+        if (cell) setTableSel({ id: g.id, r0: g.r0, c0: g.c0, r1: cell.r, c1: cell.c });
+        break;
+      }
+      case 'tableBorder': {
+        const it = s.items[g.id];
+        if (!it) return;
+        if (!g.moved) {
+          g.moved = true;
+          s.checkpoint();
+        }
+        const d = g.axis === 'col' ? world.x - g.startWorld.x : world.y - g.startWorld.y;
+        s.updateItems({ [g.id]: g.axis === 'col' ? resizeCol(it, g.index, g.size + d) : resizeRow(it, g.index, g.size + d) });
+        break;
+      }
       case 'draw': {
         // Use coalesced events so fast strokes keep their detail.
         const native = e.nativeEvent;
@@ -915,7 +984,17 @@ export function Canvas() {
           const target = g.menuFor;
           if (target && !s.selected.includes(target)) {
             s.setSelected(s.items[target] ? groupMembers(s.items, s.order, target) : [target]);
-          } else if (!target) {
+          }
+          // On a table: pick the cell under the pointer (unless it is among the picked ones), for the row / column entries.
+          const table = target ? s.items[target] : undefined;
+          if (table?.type === 'table' && useBoard.getState().selected.length === 1) {
+            const cell = cellAt(table, screenToWorld(at, s.camera));
+            const cur = activeTableSel();
+            const sp = cur && spanOf(table, cur.sel);
+            const inside = sp && cell && cell.r >= sp.top && cell.r <= sp.bottom && cell.c >= sp.left && cell.c <= sp.right;
+            if (cell && !inside) setTableSel(oneCell(table.id, cell.r, cell.c));
+          }
+          if (!target) {
             // On the board: keep a selection only when clicking inside it.
             const box = boundsOf(s.selected.map((id) => s.items[id]).filter(Boolean));
             if (!box || !containsPoint(box, screenToWorld(at, s.camera))) s.setSelected([]);
@@ -947,6 +1026,20 @@ export function Canvas() {
         s.setTool('select');
         s.setSelected([g.id]);
         if (g.type === 'sticky' || g.type === 'text' || g.type === 'task' || g.type === 'code') s.startEditing(g.id);
+        // A new table: type in its first cell (a dragged-out table may need taller rows for its text size).
+        if (g.type === 'table') {
+          startCellEdit(g.id, 0, 0);
+          if (g.dragged) fitTableRows(g.id);
+        }
+        break;
+      }
+      case 'tableBorder':
+        // A narrower column may wrap its text onto more lines.
+        if (g.moved && g.axis === 'col') fitTableRows(g.id);
+        break;
+      case 'resize': {
+        const only = Object.keys(g.origin);
+        if (g.moved && only.length === 1 && s.items[only[0]]?.type === 'table') fitTableRows(only[0]);
         break;
       }
       case 'connect':
@@ -1033,8 +1126,8 @@ export function Canvas() {
       onDoubleClick={onDoubleClick}
       onContextMenu={(e) => e.preventDefault()}
       onDragOver={(e) => {
-        // A card dragged out of the voting box: drop a copy of that item here.
-        if (e.dataTransfer.types.includes(COPY_DRAG_TYPE)) {
+        // A card dragged out of the voting box (a copy of that item) or an icon from the icon panel.
+        if (e.dataTransfer.types.includes(COPY_DRAG_TYPE) || e.dataTransfer.types.includes(ICON_DRAG_TYPE)) {
           e.preventDefault();
           e.dataTransfer.dropEffect = 'copy';
           return;
@@ -1050,6 +1143,13 @@ export function Canvas() {
       }}
       onDrop={(e) => {
         setDropping(false);
+        const iconId = e.dataTransfer.getData(ICON_DRAG_TYPE);
+        if (iconId) {
+          e.preventDefault();
+          const s = useBoard.getState();
+          addIcon(iconId, screenToWorld(local(e), s.camera));
+          return;
+        }
         const copyOf = e.dataTransfer.getData(COPY_DRAG_TYPE);
         if (copyOf) {
           e.preventDefault();

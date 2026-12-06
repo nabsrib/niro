@@ -40,7 +40,8 @@ import { isCompartmentShape, shapeOf } from '../shapes';
 import { treeLayoutOf, treeRootOf } from '../trees';
 import { isWholeGroup } from '../arrange';
 import { ArrangeButtons } from './ArrangeMenu';
-import { CodeLang, EmbedSwitch, TagMenu, TaskFields } from './ItemExtras';
+import { CodeLang, EmbedSwitch, IconTools, TagMenu, TaskFields } from './ItemExtras';
+import { TableTools } from './TableView';
 
 type ScreenBox = { left: number; top: number; width: number; height: number };
 
@@ -70,7 +71,7 @@ export function ContextToolbar({ box, ids, editing = false }: { box: ScreenBox; 
   const treeRootId = treeNode ? treeRootOf(items, treeNode.id) : null;
   const treeRoot = treeRootId ? items[treeRootId] : undefined;
   const current = first
-    ? first.type === 'text' || first.type === 'path'
+    ? first.type === 'text' || first.type === 'path' || first.type === 'icon'
       ? first.color
       : first.fill
     : selConns[0]?.stroke;
@@ -496,6 +497,18 @@ export function ContextToolbar({ box, ids, editing = false }: { box: ScreenBox; 
         </>
       )}
       {ids.length === 1 && first?.type === 'link' && <EmbedSwitch item={first} />}
+      {ids.length === 1 && first?.type === 'table' && (
+        <>
+          <TableTools item={first} />
+          <div className="divider" />
+        </>
+      )}
+      {selConns.length === 0 && selItems.length > 0 && selItems.every((it) => it.type === 'icon') && (
+        <>
+          <IconTools items={selItems} />
+          <div className="divider" />
+        </>
+      )}
       {selItems.some((it) => it.type !== 'frame' && it.type !== 'comment') && (
         <div className="text-color">
           <button

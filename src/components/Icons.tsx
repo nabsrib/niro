@@ -240,6 +240,32 @@ export const Icons = {
       <path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14" />
     </Svg>
   ),
+  table: () => (
+    <Svg>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M3 9.5h18M3 14.75h18M9 4v16M15 4v16" />
+    </Svg>
+  ),
+  tableHeader: () => (
+    <Svg>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M3 9.5h18M9 9.5V20M15 9.5V20" />
+      <path d="M5 6.75h14" strokeWidth="3" />
+    </Svg>
+  ),
+  move: () => (
+    <Svg>
+      <path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3" />
+    </Svg>
+  ),
+  icons: () => (
+    <Svg>
+      <circle cx="7" cy="7" r="3.5" />
+      <path d="M17 3.5l3.5 6h-7z" />
+      <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+      <path d="M17 13.5l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.2-2.4 1.2.5-2.6-1.9-1.8 2.6-.4z" />
+    </Svg>
+  ),
   tag: () => (
     <Svg>
       <path d="M3 12V4h8l10 10-8 8L3 12z" />

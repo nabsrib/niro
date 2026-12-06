@@ -24,6 +24,7 @@ import { prepareForInsert, type BoardContent } from './boardFile';
 import { ERASER_DEFAULT, HIGHLIGHTER_COLORS, HIGHLIGHTER_WIDTHS, PEN_COLORS, PEN_WIDTHS } from './pen';
 import { borderWidth, compartmentLayout, isCompartmentShape, shapeOf } from './shapes';
 import { myIdentity } from './identity';
+import { iconLabelH } from './iconLibrary';
 import { alignDeltas, arrangeUnits, distributeDeltas, expandGroups, remapGroups, type AlignHow } from './arrange';
 import {
   BRANCH_COLORS,
@@ -1005,6 +1006,14 @@ export const useBoard = create<BoardState>()((set, get) => ({
       get().layoutDecks();
       return;
     }
+    // An icon's label sits under the icon: the box grows to make room, and shrinks back without one.
+    if (item.type === 'icon') {
+      const label = text.trim().slice(0, 200);
+      if (label === item.text) return;
+      s.checkpoint();
+      s.updateItems({ [id]: { text: label, h: item.w + (label ? iconLabelH(item.fontSize) : 0) } });
+      return;
+    }
     if (item.type === 'frame' && !text.trim()) text = 'Frame';
     const nextRich = rich === undefined ? item.rich : (rich ?? undefined);
     if (item.text === text && JSON.stringify(item.rich ?? null) === JSON.stringify(nextRich ?? null)) return;
@@ -1112,7 +1121,8 @@ export const useBoard = create<BoardState>()((set, get) => ({
     const patches: Record<string, Partial<Item>> = {};
     for (const id of ids) {
       const it = s.items[id];
-      if (it) patches[id] = it.type === 'text' || it.type === 'path' ? { color } : { fill: color };
+      // Text, pen strokes and icons are colored by their lines; a table's color is its header row.
+      if (it) patches[id] = it.type === 'text' || it.type === 'path' || it.type === 'icon' ? { color } : { fill: color };
       if (s.connectors[id]) s.updateConnector(id, { stroke: color });
     }
     s.updateItems(patches);

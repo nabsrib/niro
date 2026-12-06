@@ -5,6 +5,7 @@ import { PenOptions } from './components/PenOptions';
 import { FrameOptions } from './components/FrameOptions';
 import { ShapeOptions } from './components/ShapeOptions';
 import { EmojiPicker } from './components/EmojiPicker';
+import { IconPanel } from './components/IconPanel';
 import { Comments } from './components/Comments';
 import { FramesPanel } from './components/FramesPanel';
 import { PresentButton, Presenter } from './components/Presenter';
@@ -49,6 +50,7 @@ export default function App() {
           <FrameOptions />
           <ShapeOptions />
           <EmojiPicker />
+          <IconPanel />
           <WorkshopPanel />
           <FramesPanel />
           <div className="top-right">

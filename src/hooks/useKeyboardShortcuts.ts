@@ -8,6 +8,8 @@ import { toggleEmojiPicker } from '../components/EmojiPicker';
 import { askForLink } from '../links';
 import { toggleTemplates } from '../components/TemplatesDialog';
 import { openSearch } from '../components/SearchBar';
+import { tableKeyDown } from '../tableActions';
+import { toggleIconPanel } from '../iconActions';
 
 /**
  * Start a mind map: the one selected shape becomes its central node, else a new
@@ -69,6 +71,9 @@ export function useKeyboardShortcuts() {
         if (!e.repeat) s.setSpaceHeld(true);
         return;
       }
+
+      // Picked cells of a table take arrows, Tab, Enter, Delete, typing and Ctrl+C / X / B / A, like a spreadsheet.
+      if (tableKeyDown(e)) return;
 
       if (mod) {
         // Ctrl+Shift+L locks the selected items (or unlocks them if any is locked).
@@ -232,6 +237,13 @@ export function useKeyboardShortcuts() {
       // M starts a mind map: from the selected shape, or a new one in the middle of the view.
       if (key === 'm' && !e.shiftKey && !s.readOnly) {
         startMindMapHere();
+        return;
+      }
+      // W opens the icon library.
+      if (key === 'w' && !e.shiftKey && !s.readOnly) {
+        // Keep the "w" out of the panel's search box, which takes focus as it opens.
+        e.preventDefault();
+        toggleIconPanel();
         return;
       }
       // Shift+T opens the templates gallery.

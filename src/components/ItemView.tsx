@@ -30,7 +30,8 @@ import { zoomToRead } from '../cameraGlide';
 import { nodeSide, treeChildren, treeDescendants } from '../trees';
 import { useMyIdentity } from '../identity';
 import { dimmedBy, useTagFilter } from '../tags';
-import { CodeItem, LinkItem, TagChips, TaskItem } from './ContentItems';
+import { CodeItem, IconItem, LinkItem, TagChips, TaskItem } from './ContentItems';
+import { TableItem } from './TableView';
 
 /** CSS border style for each border pattern. */
 const CSS_DASH = { solid: 'solid', dashed: 'dashed', dotted: 'dotted' } as const;
@@ -149,6 +150,8 @@ export const ItemView = memo(function ItemView({ id, clip }: { id: string; clip?
   if (item.type === 'link') return <LinkItem item={item} clip={clip} dimmed={dimmed} />;
   if (item.type === 'task') return <TaskItem item={item} clip={clip} editing={editing} filterDim={dimmed} />;
   if (item.type === 'code') return <CodeItem item={item} clip={clip} editing={editing} filterDim={dimmed} />;
+  if (item.type === 'table') return <TableItem item={item} clip={clip} editing={editing} filterDim={dimmed} />;
+  if (item.type === 'icon') return <IconItem item={item} clip={clip} editing={editing} filterDim={dimmed} />;
 
   if (item.type === 'emoji') {
     // A big emoji filling its (square) box.

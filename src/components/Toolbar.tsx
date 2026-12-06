@@ -9,6 +9,7 @@ import { askForLink } from '../links';
 import { toggleTemplates, useTemplatesDialog } from './TemplatesDialog';
 import { startMindMapHere } from '../hooks/useKeyboardShortcuts';
 import { toggleWorkshop, useWorkshopPanel } from './Workshop';
+import { toggleIconPanel, useIconPanel } from '../iconActions';
 
 export function Toolbar() {
   const tool = useBoard((s) => s.tool);
@@ -17,6 +18,7 @@ export function Toolbar() {
   const emojiOpen = useEmojiPicker((s) => s.open);
   const templatesOpen = useTemplatesDialog((s) => s.open);
   const workshopOpen = useWorkshopPanel((s) => s.open);
+  const iconsOpen = useIconPanel((s) => s.open);
   const canUndo = useBoard((s) => s.canUndo);
   const canRedo = useBoard((s) => s.canRedo);
   const readOnly = useBoard((s) => s.readOnly);
@@ -60,6 +62,15 @@ export function Toolbar() {
             onClick={toggleEmojiPicker}
           >
             <Icons.emoji />
+          </button>
+          <button
+            className={`icon-btn${iconsOpen ? ' icon-btn--active' : ''}`}
+            title={tooltip('Icon library', ['W'])}
+            aria-label="Icon library"
+            aria-pressed={iconsOpen}
+            onClick={toggleIconPanel}
+          >
+            <Icons.icons />
           </button>
           <button className="icon-btn" title={tooltip('Link card', ['K'])} aria-label="Link card" onClick={askForLink}>
             <Icons.link />

@@ -12,6 +12,7 @@ import { openSearch } from './SearchBar';
 import { toggleWorkshop } from './Workshop';
 import { openDashboard } from './BoardsDashboard';
 import { exportPdf } from '../pdfExport';
+import { openIconPanel } from '../iconActions';
 
 type Tab = 'guide' | 'shortcuts';
 
@@ -61,6 +62,10 @@ function runAction(action: HelpAction) {
       return void exportPdf();
     case 'task':
       return s.setTool('task');
+    case 'table':
+      return s.setTool('table');
+    case 'icons':
+      return openIconPanel();
   }
 }
 

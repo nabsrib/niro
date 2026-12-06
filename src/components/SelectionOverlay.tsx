@@ -7,6 +7,7 @@ import { OPPOSITE, canQuickCreate, quickCreateBox } from '../quickCreate';
 import type { Box, Camera, Item, Side, Vec } from '../types';
 import { ContextToolbar } from './ContextToolbar';
 import { hasText } from '../textStyle';
+import { TableOverlay } from './TableView';
 
 const toScreen = (b: Box, c: Camera) => ({
   left: b.x * c.z + c.x,
@@ -105,8 +106,10 @@ export function SelectionOverlay() {
         </div>
       )}
 
+      {/* A selected table has its row / column grips there instead (lines still attach with the connector tool). */}
       {single &&
         idle &&
+        single.type !== 'table' &&
         SIDES.map((side) => {
           const p = worldToScreen(sidePoint(single, side), camera);
           return (
@@ -126,6 +129,9 @@ export function SelectionOverlay() {
             />
           );
         })}
+
+      {/* A selected table: column / row grips, borders to drag, + buttons and its move grip. */}
+      {single?.type === 'table' && idle && !readOnly && !single.locked && <TableOverlay item={single} camera={camera} />}
 
       {single && ghostSide && (
         <QuickCreateGhost

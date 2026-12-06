@@ -23,7 +23,9 @@ export type HelpAction =
   | 'workshop'
   | 'dashboard'
   | 'pdf'
-  | 'task';
+  | 'task'
+  | 'table'
+  | 'icons';
 
 export interface HelpTopic {
   id: string;
@@ -264,6 +266,34 @@ export const HELP_TOPICS: HelpTopic[] = [
       'Both grow taller while you type and can carry tags.',
     ],
     tryIt: { label: 'Place a task card', action: 'task' },
+  },
+  {
+    id: 'tables',
+    icon: '▦',
+    title: 'Tables',
+    what: 'A grid you type in: plans, comparisons, data, schedules.',
+    steps: [
+      'U places a 3 × 3 table (or drag to size it) and starts typing in the first cell. Pasting cells copied from Excel or Google Sheets makes a table too.',
+      'Double-click a cell to type. Tab goes to the next cell (Tab in the last cell adds a row), Enter to the cell below, Shift+Enter makes a new line, Esc finishes.',
+      'Click a selected table’s cell to pick it; drag or Shift+click for a block; arrow keys move, typing replaces the text, Delete empties the cells, Ctrl+C copies them for a spreadsheet, and pasting fills cells from there.',
+      'The grips above columns and beside rows pick a whole column or row; the + buttons add one; drag a border between them to resize. Rows grow taller to fit their text.',
+      'The toolbar sets bold, alignment and cell color (for the picked cells, or every cell), the header row, the text size, and (with cells picked) inserts, moves or deletes rows and columns. Right-click a cell for the same.',
+      'Drag the table by its move grip (top-left corner) once it is selected, or drag it straight away before selecting it. Two people can type in different cells at the same time.',
+    ],
+    tryIt: { label: 'Place a table', action: 'table' },
+  },
+  {
+    id: 'icons',
+    icon: '⭐',
+    title: 'Icons',
+    what: 'Line icons for diagrams, architecture sketches and quick visuals.',
+    steps: [
+      'Press W (or the icon button in the toolbar) to open the icon library: search by name (server, chart, user…) or pick a category.',
+      'Click an icon to place it in the middle of the view, or drag it onto the board. The panel stays open for the next one.',
+      'Recolor it with the toolbar colors; resize it like any item (it keeps its shape); connect it with lines like a shape.',
+      'Its toolbar adds a label under the icon, or replaces the icon: with icons selected, a click in the library swaps theirs.',
+    ],
+    tryIt: { label: 'Open the icon library', action: 'icons' },
   },
   {
     id: 'lock',

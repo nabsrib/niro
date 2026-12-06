@@ -17,6 +17,7 @@ import {
   type TaskStatus,
 } from './types';
 import { SHAPE_KINDS } from './shapes';
+import { sanitizeTable } from './tables';
 import { remapTrees } from './trees';
 import { remapGroups } from './arrange';
 import { normalizeRuns } from './richText';
@@ -253,10 +254,14 @@ function sanitizeItem(raw: unknown): Item | null {
     if (typeof raw.src !== 'string' || !/^[a-f0-9]{32}$/.test(raw.src)) return null;
     image = { src: raw.src };
   }
+  // Tables: rows, columns, sizes and cells (their text is rebuilt from the cells).
+  const table = type === 'table' ? sanitizeTable(raw) : null;
+  if (type === 'table' && !table) return null;
+  if (type === 'icon') extras.icon = typeof raw.icon === 'string' && /^[a-z0-9-]{1,40}$/.test(raw.icon) ? raw.icon : 'star';
   // Thin strokes (e.g. a straight line) may legitimately be narrower than shapes.
   const minSize = type === 'path' ? 0.5 : MIN_ITEM_SIZE;
 
-  return {
+  const item: Item = {
     ...pen,
     ...image,
     ...shapeLook,
@@ -274,6 +279,7 @@ function sanitizeItem(raw: unknown): Item | null {
     text: str(raw.text, d.text).slice(0, 100_000),
     fontSize: Math.min(Math.max(num(raw.fontSize, d.fontSize), 1), 2000),
   };
+  return table ? { ...item, ...table } : item;
 }
 
 function sanitizeEndpoint(raw: unknown, itemIds: Set<string>): Endpoint | null {

@@ -5,6 +5,8 @@ import type { Item, Vec } from './types';
 import { IMAGE_TYPES, MAX_IMAGE_BYTES, ensureOnServer, newAssetId, saveAsset } from './assets';
 import { addLinkCard, normalizeUrl } from './links';
 import { addStickiesFromText, isList } from './bulkAdd';
+import { parseGrid } from './tables';
+import { addTableFromGrid, pasteIntoTable } from './tableActions';
 
 /**
  * Adding images to the board: paste (Ctrl+V), drop files on the canvas, or the
@@ -160,7 +162,12 @@ export function onPasteEvent(e: ClipboardEvent) {
   const link = files.length || !/^https?:\/\//i.test(pasted) ? null : normalizeUrl(pasted);
   // The text niro itself put there when items were copied: paste those items.
   const fromNiro = !files.length && lastCopyText !== null && pasted === lastCopyText.trim();
-  if (fromNiro) {
+  // Cells copied from a spreadsheet (tab-separated): a table.
+  const grid = files.length || link || fromNiro ? null : parseGrid(pasted);
+  // Picked cells of a table: the text goes into them.
+  if (!files.length && pasted && !fromNiro && pasteIntoTable(pasted)) {
+    e.preventDefault();
+  } else if (fromNiro) {
     e.preventDefault();
     useBoard.getState().paste();
   } else if (files.length) {
@@ -169,6 +176,9 @@ export function onPasteEvent(e: ClipboardEvent) {
   } else if (link) {
     e.preventDefault();
     void addLinkCard(link);
+  } else if (grid) {
+    e.preventDefault();
+    addTableFromGrid(grid);
   } else if (isList(pasted)) {
     // A list of lines (copied from notes, a document, a spreadsheet column): one sticky per line.
     e.preventDefault();

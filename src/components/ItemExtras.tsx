@@ -6,6 +6,8 @@ import { CODE_LANGS } from '../codeHighlight';
 import { embedUrl, toggleEmbed } from '../links';
 import { TASK_STATUSES, type Item } from '../types';
 import { STATUS_LABEL } from './ContentItems';
+import { Icons } from './Icons';
+import { openIconPanel, toggleIconLabel } from '../iconActions';
 
 /**
  * Selection toolbar parts for the newer items: task card fields, code block
@@ -146,5 +148,28 @@ export function TagMenu({ ids }: { ids: string[] }) {
         </div>
       )}
     </div>
+  );
+}
+
+/** Icons: swap the icon (opens the icon panel, whose clicks then replace it) and add / remove the label. */
+export function IconTools({ items }: { items: Item[] }) {
+  const one = items.length === 1 ? items[0] : null;
+  return (
+    <>
+      <button className="icon-btn" title="Replace icon (pick another in the icon panel)  W" aria-label="Replace icon" onClick={openIconPanel}>
+        <Icons.icons />
+      </button>
+      {one && (
+        <button
+          className={`icon-btn${one.text ? ' icon-btn--active' : ''}`}
+          title={one.text ? 'Remove the label' : 'Add a label under the icon'}
+          aria-label={one.text ? 'Remove the label' : 'Add a label'}
+          aria-pressed={!!one.text}
+          onClick={() => toggleIconLabel(one)}
+        >
+          <Icons.text />
+        </button>
+      )}
+    </>
   );
 }

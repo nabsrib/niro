@@ -4,6 +4,7 @@ import { domainOf, embedUrl } from '../links';
 import { highlight, CODE_LANGS } from '../codeHighlight';
 import { itemRuns } from '../richText';
 import { tagColor } from '../tags';
+import { iconLabelH, iconPath } from '../iconLibrary';
 import type { Item, TaskStatus } from '../types';
 import { TextEditor } from './ItemView';
 
@@ -175,6 +176,44 @@ export function TaskItem({ item, clip, editing, filterDim }: { item: Item; clip?
         </div>
         <TagChips tags={item.tags} />
       </div>
+    </div>
+  );
+}
+
+/**
+ * An icon: a line drawing (iconLibrary.ts) in the item's color, filling the
+ * top square of the box, with an optional one-line label under it (typed like a
+ * frame title; while typing a new one it hangs below the box).
+ */
+export function IconItem({ item, clip, editing, filterDim }: { item: Item; clip?: string; editing: boolean; filterDim: boolean }) {
+  const labelH = iconLabelH(item.fontSize);
+  const size = Math.max(Math.min(item.w, item.h - (item.text ? labelH : 0)), 1);
+  return (
+    <div
+      className={`item item--icon${editing ? ' item--editing' : ''}${filterDim ? ' item--dimmed' : ''}`}
+      data-item-id={item.id}
+      style={boxStyle(item, clip, { color: item.color })}
+    >
+      <svg
+        className="icon__svg"
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d={iconPath(item.icon)} />
+      </svg>
+      {(editing || item.text) && (
+        <div className="icon__label" style={{ top: size, height: labelH, lineHeight: `${labelH}px` }}>
+          {editing ? <TextEditor id={item.id} initial={item.text} singleLine placeholder="Label" className="icon__label-text" /> : item.text}
+        </div>
+      )}
+      <TagChips tags={item.tags} />
     </div>
   );
 }

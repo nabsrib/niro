@@ -13,6 +13,8 @@ import { markNiroCopy } from '../images';
 import { ArrangeButtons } from './ArrangeMenu';
 import { Icons } from './Icons';
 import type { Vec } from '../types';
+import { TABLE_ACTIONS, activeTableSel, clearCells, runTableAction, useTableSel } from '../tableActions';
+import { rangeKeys } from '../tables';
 
 /** Where the right-click menu is open: screen point (for drawing) and world point (for "here" actions). */
 export const useContextMenu = create<{ at: { screen: Vec; world: Vec } | null }>(() => ({ at: null }));
@@ -39,6 +41,8 @@ function Menu({ screen, world }: { screen: Vec; world: Vec }) {
   const connectors = useBoard((s) => s.connectors);
   const clipboard = useBoard((s) => s.clipboard);
   const readOnly = useBoard((s) => s.readOnly);
+  // Re-render when the picked table cells change (right-click picks the cell under the pointer).
+  useTableSel((t) => t.sel);
   const s = useBoard.getState();
 
   // Keep the menu on screen.
@@ -140,6 +144,13 @@ function Menu({ screen, world }: { screen: Vec; world: Vec }) {
             ['Mod', 'Shift', 'L'],
           ),
         );
+      }
+      // A table with picked cells: its row and column actions, and emptying the cells.
+      const cells = activeTableSel();
+      if (cells && !cells.it.locked) {
+        parts.push(<div key="dt" className="menu__divider" />);
+        for (const a of TABLE_ACTIONS) parts.push(entry(a.label, Icons.table, () => runTableAction(a)));
+        parts.push(entry('Empty the picked cells', Icons.trash, () => clearCells(cells.it.id, rangeKeys(cells.it, cells.sel)), ['Del']));
       }
       if (units >= 2) {
         parts.push(<div key="d2" className="menu__divider" />);

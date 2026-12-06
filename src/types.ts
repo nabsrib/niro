@@ -19,7 +19,18 @@ export type ItemType =
   | 'link'
   | 'comment'
   | 'task'
-  | 'code';
+  | 'code'
+  | 'table'
+  | 'icon';
+
+/** One table cell (tables.ts): its text and its own style; all optional, an empty cell is left out. */
+export interface TableCell {
+  text?: string;
+  bold?: boolean;
+  align?: 'left' | 'center' | 'right';
+  /** Background color (absent = white, or the table's color in the header row). */
+  fill?: string;
+}
 
 /** A task card's state. */
 export type TaskStatus = 'todo' | 'doing' | 'done';
@@ -153,6 +164,24 @@ export interface Item extends Box {
   assignee?: string;
   /** Code blocks only: the language, for colors (codeHighlight.ts). */
   lang?: string;
+  /**
+   * Tables only: row ids (top to bottom) and column ids (left to right). Cells are
+   * keyed by them, so text stays in its cell when someone adds a row or column elsewhere.
+   */
+  rows?: string[];
+  cols?: string[];
+  /** Tables only: each row's height and each column's width, scaled to the item's h / w when drawn (tables.ts `tableLayout`). */
+  rowH?: number[];
+  colW?: number[];
+  /**
+   * Tables only: cells by `<row id>:<col id>`; empty cells are absent. `text` holds
+   * the whole table as tab-separated lines. The board document keeps one entry per cell.
+   */
+  cells?: Record<string, TableCell>;
+  /** Tables only: the first row is a header (bold, in the table's color `fill`). */
+  header?: boolean;
+  /** Icons only: which icon (iconLibrary.ts); its lines are drawn in `color`, `text` is an optional label. */
+  icon?: string;
   /** Tags on the item (short words); the search bar can filter the board by them. */
   tags?: string[];
   /** Comment pins only: the messages, oldest first. */
@@ -317,9 +346,9 @@ export type PenMode = 'pen' | 'highlighter' | 'eraser';
 /** Pen strokes ('path' items) are drawn with the pen tool, not placed directly. */
 export type Tool = 'select' | 'hand' | 'connector' | 'pen' | 'comment' | CreationTool;
 
-export type CreationTool = Exclude<ItemType, 'path' | 'image' | 'emoji' | 'link' | 'comment'>;
+export type CreationTool = Exclude<ItemType, 'path' | 'image' | 'emoji' | 'link' | 'comment' | 'icon'>;
 
-export const CREATION_TOOLS: CreationTool[] = ['sticky', 'text', 'rect', 'ellipse', 'frame', 'task', 'code'];
+export const CREATION_TOOLS: CreationTool[] = ['sticky', 'text', 'rect', 'ellipse', 'frame', 'task', 'code', 'table'];
 
 export function isCreationTool(tool: Tool): tool is CreationTool {
   return (CREATION_TOOLS as string[]).includes(tool);

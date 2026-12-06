@@ -18,6 +18,24 @@ export const ITEM_DEFAULTS: Record<ItemType, Template> = {
   task: { type: 'task', w: 260, h: 120, fill: '#FFFFFF', color: '#1a1a1a', text: '', fontSize: 16, status: 'todo' },
   // Code blocks: dark, monospace, colored by language.
   code: { type: 'code', w: 420, h: 220, fill: '#1E1E2E', color: '#E6E6F0', text: '', fontSize: 14, lang: 'javascript' },
+  // Tables: 3 × 3 with a header row (tables.ts). Row / column ids only need to be unique within one table.
+  table: {
+    type: 'table',
+    w: 384,
+    h: 120,
+    fill: '#E8ECF7',
+    color: '#1a1a1a',
+    text: '',
+    fontSize: 16,
+    rows: ['r1', 'r2', 'r3'],
+    cols: ['c1', 'c2', 'c3'],
+    rowH: [40, 40, 40],
+    colW: [128, 128, 128],
+    cells: {},
+    header: true,
+  },
+  // Icons: line drawings from iconLibrary.ts in `color`; `text` is an optional label under the icon.
+  icon: { type: 'icon', w: 64, h: 64, fill: 'transparent', color: '#1a1a1a', text: '', fontSize: 12, icon: 'star' },
   // Comment pins are drawn in screen space (Comments.tsx); their box is just the pin's spot.
   comment: { type: 'comment', w: 1, h: 1, fill: 'transparent', color: '#1a1a1a', text: '', fontSize: 14 },
   path: { type: 'path', w: 1, h: 1, fill: 'transparent', color: '#1a1a1a', text: '', fontSize: 14, points: [0, 0, 1, 1], strokeWidth: 3 },

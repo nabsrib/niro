@@ -13,10 +13,11 @@ export const OPPOSITE: Record<Side, Side> = {
 
 /**
  * Items that get "click the dot to add a connected copy". Text is excluded
- * because an empty text item deletes itself, and frames have no dots.
+ * because an empty text item deletes itself, frames have no dots, and a table
+ * copy would carry all its cells.
  */
 export const canQuickCreate = (it: Item | undefined): it is Item =>
-  !!it && it.type !== 'text' && it.type !== 'frame' && it.type !== 'path';
+  !!it && it.type !== 'text' && it.type !== 'frame' && it.type !== 'path' && it.type !== 'table';
 
 /**
  * Where a same-size copy of `src` goes when created from its `side` dot:

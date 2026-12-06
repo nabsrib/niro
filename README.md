@@ -51,7 +51,7 @@
 
 niro is an infinite canvas for sticky notes, shapes, images, connectors, freehand drawing, frames and slide decks,
 with diagram kits (flowcharts, UML, database, mind maps, org charts, kanban), a templates gallery, task cards,
-code blocks, embeds and workshop tools (timer, dot voting, private mode, reactions). It is built with React,
+code blocks, tables, an icon library, embeds and workshop tools (timer, dot voting, private mode, reactions). It is built with React,
 TypeScript and Yjs, works fully in the browser on its own (boards are saved locally, no account needed), and a
 small optional server adds what makes a whiteboard a team tool:
 
@@ -91,6 +91,15 @@ small optional server adds what makes a whiteboard a team tool:
   the card's toolbar.
 - **Code blocks** (B): monospace code with colors for JavaScript, TypeScript, Python, JSON, HTML, CSS, SQL, shell and
   C-like languages; Tab indents.
+- **Tables** (U, or paste cells copied from a spreadsheet): a grid you type in. Tab / Enter move between cells
+  (Tab in the last cell adds a row); click a selected table's cells to pick them (drag or Shift for a block), then
+  type, Delete, copy (Ctrl+C gives spreadsheet-ready text) or paste a block into them. Grips pick a whole row or
+  column, + buttons add one, borders drag to resize, rows grow to fit their text. Bold, alignment and color per
+  cell, a header row, text size, and insert / move / delete rows and columns from the toolbar or right-click.
+  Two people can type in different cells at once. Exports to PNG / SVG / PDF.
+- **Icon library** (W): over 200 line icons (general, arrows, people, communication, business, devices, files,
+  status, and about 50 architecture icons: server, database, queue, API, load balancer, cache, CDN…). Search,
+  categories, recently used; click to place or drag onto the board; recolor, resize, label, connect, swap.
 - **Tags** on any item (toolbar tag button): colored chips; the search bar filters the board by tag (the rest fades).
 - **Comments** (C): click the board to start a thread; a pin marks it. Click a pin to read and reply
   (Ctrl+Enter), resolve / reopen or delete; drag a pin to move it. Pins keep their size at any zoom and move
@@ -322,10 +331,13 @@ phone ──Wi-Fi──► your computer :5173 (Vite: the app)
 | Shift+P / E | Highlighter / Eraser |
 | I | Add an image (pick a file); Ctrl+V pastes a copied picture |
 | J / K / C | Emoji / link card (Ctrl+V pastes a web address as one) / comment |
-| D / B | Task card / code block |
+| D / B / U | Task card / code block / table |
+| W | Icon library |
 | Shift+T | Templates gallery |
 | M | Mind map (from the selected shape, or a new one) |
 | Tab / Enter / Shift+Enter (in a mind map node) | Add a child / a sibling / a new line |
+| Tab, Enter, Shift+Enter (typing in a table cell) | Next cell (adds a row at the end) / cell below / new line |
+| Arrows, Shift+Arrows, Del, Ctrl+C / B / A (picked table cells) | Move / pick more / empty / copy, bold, pick all |
 | Ctrl+Shift+L | Lock / unlock the selection |
 | Ctrl+G, Ctrl+Shift+G | Group, ungroup |
 | Ctrl+F | Search the board (Enter / Shift+Enter: next / previous) |
@@ -438,7 +450,12 @@ niro/
 - `src/components/Minimap.tsx`: minimap; `src/components/BoardsDashboard.tsx`: all boards with pictures
 - `src/pdfExport.ts`: PDF export (a page per frame, written without a library)
 - `src/components/ContentItems.tsx`: link cards / embeds, task cards, code blocks, tag chips on the board;
-  `src/components/ItemExtras.tsx`: their toolbar parts (task fields, language, embed switch, tags menu)
+  `src/components/ItemExtras.tsx`: their toolbar parts (task fields, language, embed switch, tags menu, icon tools)
+- `src/tables.ts`: tables (layout, cells by row / column id, insert / move / delete, resizing, spreadsheet paste, files; pure);
+  `src/tableActions.ts`: picked cells, edits, keys, paste / copy; `src/components/TableView.tsx`: the table on the board,
+  cell editor, row / column handles, table toolbar
+- `src/iconLibrary.ts`: the icons (line drawings, categories, search; pure); `src/iconActions.ts`: placing / swapping icons;
+  `src/components/IconPanel.tsx`: the icon library panel
 - `src/codeHighlight.ts`: code colors (pure); `src/tags.ts`: tags, colors, tag filter; `src/mentions.ts`: @mentions (pure + seen list)
 - `src/bulkAdd.ts`, `src/components/BulkStickies.tsx`: sticky notes from a list
 - `src/templates.ts`: built-in templates (a small builder plus each layout, pure)
@@ -517,10 +534,9 @@ niro/
 - [x] Groups, align and distribute, right-click menu, search (Ctrl+F)
 - [x] Workshop tools (timer, voting, private mode, reactions), boards dashboard, board look, PDF export, minimap
 - [x] Content items: embeds, task cards, code blocks, link previews; tags and tag filter, stickies from a list, @mentions, kanban insertion line
-- [ ] Tables (a grid item you can type in)
+- [x] Tables (type in cells, rows / columns, spreadsheet paste) and an icon library (general and architecture icons)
 - [ ] Sequence diagrams (lifelines and messages)
 - [ ] Board history (see and restore earlier versions)
-- [ ] Icon library (searchable icons, including architecture icons)
 - [ ] HTTPS and a production setup, before putting niro on the internet
 - [ ] Level of detail when zoomed far out, and a spatial index for 50k+ items
 - [ ] Typing together in one item (letter-by-letter merging)

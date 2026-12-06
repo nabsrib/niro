@@ -1,7 +1,8 @@
 import * as Y from 'yjs';
-import type { Connector, Item } from '../types';
+import type { Connector, Item, TableCell } from '../types';
 import type { SavedBoard } from '../persistence';
 import { sortByZ } from '../zorder';
+import { tableText } from '../tables';
 
 /**
  * A board's content as a Yjs document: shared data that merges edits made in
@@ -48,10 +49,43 @@ export function isFilled(bd: BoardDoc): boolean {
   return bd.meta.has('version');
 }
 
-/** An object's fields as Y.Map entries (no id, no z, no undefined values). */
+/**
+ * Table cells (`cells` on a table item) are kept as one entry per cell,
+ * `cell:<row id>:<col id>`, so two people typing in different cells of one
+ * table at the same time both keep their text. Store items still hold `cells`
+ * as one object; these helpers translate.
+ */
+const CELLS = 'cells';
+const CELL = 'cell:';
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** An object's fields as Y.Map entries (no id, no z, no undefined values; table cells one entry each). */
 export function fieldEntries(obj: object, extra?: Record<string, unknown>): [string, unknown][] {
-  const out = Object.entries(obj).filter(([k, v]) => k !== 'id' && k !== Z && v !== undefined);
+  const out: [string, unknown][] = [];
+  for (const [k, v] of Object.entries(obj)) {
+    if (k === 'id' || k === Z || v === undefined) continue;
+    if (k === CELLS && isRecord(v)) {
+      for (const [ck, cv] of Object.entries(v)) if (cv) out.push([CELL + ck, cv]);
+      continue;
+    }
+    out.push([k, v]);
+  }
   return extra ? [...out, ...Object.entries(extra)] : out;
+}
+
+/** Write a table's cells: only the cells that changed, one entry each. */
+function writeCells(m: Y.Map<unknown>, cells: unknown) {
+  const want = isRecord(cells) ? cells : {};
+  const drop: string[] = [];
+  m.forEach((_, k) => {
+    if (k.startsWith(CELL) && !want[k.slice(CELL.length)]) drop.push(k);
+  });
+  for (const k of drop) m.delete(k);
+  for (const ck in want) {
+    const v = want[ck];
+    if (!v) continue;
+    if (JSON.stringify(m.get(CELL + ck)) !== JSON.stringify(v)) m.set(CELL + ck, v);
+  }
 }
 
 /** Write only the fields that differ between `prev` and `next` (absent or undefined = remove). */
@@ -60,20 +94,40 @@ export function writeFields(m: Y.Map<unknown>, next: object, prev: object): void
   const p = prev as Record<string, unknown>;
   for (const k in n) {
     if (k === 'id' || k === Z) continue;
+    if (k === CELLS) {
+      if (n[k] !== p[k]) writeCells(m, n[k]);
+      continue;
+    }
     if (n[k] !== undefined && n[k] !== p[k]) m.set(k, n[k]);
   }
   for (const k in p) {
-    if (k === 'id' || k === Z) continue;
+    // Cell entries (when `prev` is read straight from the map) are handled by writeCells.
+    if (k === 'id' || k === Z || k.startsWith(CELL)) continue;
+    if (k === CELLS) {
+      if (n[k] === undefined) writeCells(m, undefined);
+      continue;
+    }
     if (p[k] !== undefined && n[k] === undefined) m.delete(k);
   }
 }
 
-/** Read an item or connector back from its Y.Map. */
+/** Read an item or connector back from its Y.Map (a table's cell entries become its `cells`, and its `text` follows them). */
 export function readFields<T>(id: string, m: Y.Map<unknown>): T {
   const o: Record<string, unknown> = { id };
+  let cells: Record<string, TableCell> | null = null;
   m.forEach((v, k) => {
-    if (k !== Z) o[k] = v;
+    if (k === Z) return;
+    if (k.startsWith(CELL)) {
+      (cells ??= {})[k.slice(CELL.length)] = v as TableCell;
+      return;
+    }
+    o[k] = v;
   });
+  if (o.type === 'table') {
+    o.cells = cells ?? {};
+    // Rebuilt from the cells, so it is right even when two people typed in different cells at once.
+    o.text = tableText(o.rows as string[] | undefined, o.cols as string[] | undefined, o.cells as Record<string, TableCell>);
+  }
   return o as unknown as T;
 }
 

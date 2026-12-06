@@ -16,6 +16,9 @@ import {
   shapePath,
   textInset,
 } from './shapes';
+import { TABLE_LINE, cellKey, tableLayout } from './tables';
+import { iconLabelH, iconPath } from './iconLibrary';
+import { textOn } from './colors';
 import { FLEX_V, FONT_FAMILY, fontCss, textAlign, textColor, textVAlign, type HAlign, type VAlign } from './textStyle';
 
 /**
@@ -457,6 +460,54 @@ function renderItem(it: Item, opts: SvgOptions, cropped: boolean, idx: number): 
         `<clipPath id="${clipId}"><rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" rx="10"/></clipPath>` +
         `<g clip-path="url(#${clipId})">${text}</g>`
       );
+    }
+    case 'table': {
+      // Cells (header row in the table's color), their text, then grid lines and the outline, like the board.
+      const L = tableLayout(it);
+      const rows = it.rows ?? [];
+      const cols = it.cols ?? [];
+      const padX = it.fontSize * 0.6;
+      const padY = it.fontSize * 0.35;
+      let fills = '';
+      let texts = '';
+      rows.forEach((row, r) =>
+        cols.forEach((col, c) => {
+          const cell = it.cells?.[cellKey(row, col)];
+          const head = !!it.header && r === 0;
+          const bg = cell?.fill ?? (head ? it.fill : '#FFFFFF');
+          const x = it.x + L.xs[c];
+          const y = it.y + L.ys[r];
+          fills += `<rect x="${x}" y="${y}" width="${L.colW[c]}" height="${L.rowH[r]}" fill="${bg}"/>`;
+          if (!cell?.text) return;
+          const box = { x: x + padX, y: y + padY, w: Math.max(L.colW[c] - padX * 2, 1), h: Math.max(L.rowH[r] - padY * 2, 1) };
+          const look: TextLook = { size: it.fontSize, color: textOn(bg), align: cell.align ?? (head ? 'center' : 'left'), valign: 'middle', bold: cell.bold || head };
+          texts += textMode === 'html' ? htmlText(box, cell.text, look, true) : svgText(box, cell.text, look, measure);
+        }),
+      );
+      const lw = line(1);
+      const grid =
+        L.xs.slice(1, -1).map((x) => `<line x1="${it.x + x}" x2="${it.x + x}" y1="${it.y}" y2="${it.y + it.h}"/>`).join('') +
+        L.ys.slice(1, -1).map((y) => `<line x1="${it.x}" x2="${it.x + it.w}" y1="${it.y + y}" y2="${it.y + y}"/>`).join('');
+      const clipId = `niro-clip-${idx}`;
+      return (
+        `<clipPath id="${clipId}"><rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}"/></clipPath>` +
+        `<g clip-path="url(#${clipId})">${fills}${texts}</g>` +
+        `<g stroke="${TABLE_LINE}" stroke-width="${lw}">${grid}</g>` +
+        `<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" fill="none" stroke="${TABLE_LINE}" stroke-width="${lw}"/>`
+      );
+    }
+    case 'icon': {
+      // The line drawing scaled from its 24-unit grid, and the label under it.
+      const labelH = iconLabelH(it.fontSize);
+      const size = Math.max(Math.min(it.w, it.h - (it.text ? labelH : 0)), 1);
+      const k = size / 24;
+      const icon =
+        `<g transform="translate(${it.x + (it.w - size) / 2} ${it.y}) scale(${k})"><path d="${iconPath(it.icon)}" fill="none" stroke="${it.color}"` +
+        ` stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+      if (!it.text) return icon;
+      const box = { x: it.x, y: it.y + size, w: it.w, h: labelH };
+      const look: TextLook = { size: it.fontSize, color: it.color, align: 'center', valign: 'middle' };
+      return icon + (textMode === 'html' ? htmlText(box, it.text, look, true) : svgText(box, it.text, look, measure));
     }
     case 'image': {
       // The picture comes in as a data URL (the export loads them first); missing ones show as a grey box.

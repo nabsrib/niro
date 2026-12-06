@@ -32,6 +32,7 @@ export const TOOL_SHORTCUTS: { tool: Tool; label: string; key: string }[] = [
   { tool: 'frame', label: 'Frame', key: 'F' },
   { tool: 'task', label: 'Task card', key: 'D' },
   { tool: 'code', label: 'Code block', key: 'B' },
+  { tool: 'table', label: 'Table', key: 'U' },
   { tool: 'comment', label: 'Comment', key: 'C' },
 ];
 
@@ -44,6 +45,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { label: 'Eraser', combos: [['E']] },
       { label: 'Add an image (or paste / drop one)', combos: [['I']] },
       { label: 'Emoji', combos: [['J']] },
+      { label: 'Icon library', combos: [['W']] },
       { label: 'Link card (or paste a web address)', combos: [['K']] },
       { label: 'Templates', combos: [['Shift', 'T']] },
       { label: 'Mind map (from the selected shape, or a new one)', combos: [['M']] },
@@ -75,6 +77,19 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { label: 'Add a child node (selected or while typing)', combos: [['Tab']] },
       { label: 'Add a sibling node (while typing)', combos: [['Enter']] },
       { label: 'New line inside a node', combos: [['Shift', 'Enter']] },
+    ],
+  },
+  {
+    title: 'Tables',
+    items: [
+      { label: 'Type in a cell', combos: [['Double-click'], ['Enter']] },
+      { label: 'Next / previous cell (Tab in the last cell adds a row)', combos: [['Tab'], ['Shift', 'Tab']] },
+      { label: 'Cell below (while typing)', combos: [['Enter']] },
+      { label: 'New line inside a cell', combos: [['Shift', 'Enter']] },
+      { label: 'Move between picked cells / pick more', combos: [['Arrows'], ['Shift', 'Arrows']] },
+      { label: 'Empty the picked cells', combos: [['Del']] },
+      { label: 'Copy cells / bold / pick all cells', combos: [['Mod', 'C'], ['Mod', 'B'], ['Mod', 'A']] },
+      { label: 'Let go of the cells', combos: [['Esc']] },
     ],
   },
   {
