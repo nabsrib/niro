@@ -159,7 +159,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     title: 'Templates',
     what: 'Ready-made layouts: flowcharts, mind maps, UML, sequence diagrams, kanban, story maps, retros, SWOT, Business Model Canvas, personas, wireframes and more.',
     steps: [
-      'Shift+T (or the toolbar button) opens the gallery; click a template to add it to the middle of the view.',
+      'Shift+T (or the toolbar button) opens the gallery; click a template, then click the board where it should go (a faded preview follows the mouse; scroll to move around, Esc or right-click cancels).',
       'Templates are ordinary items: change anything; Ctrl+Z removes the whole template.',
       'Select your own layout and use "Save as template" in its toolbar; it shows under My templates.',
     ],
@@ -343,7 +343,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     what: 'The everyday editing keys.',
     steps: [
       'Ctrl+Z undoes, Ctrl+Shift+Z or Ctrl+Y redoes (only your own changes).',
-      'Ctrl+C / X / V copy, cut and paste; Ctrl+D duplicates; Del deletes; Ctrl+A selects all.',
+      'Ctrl+C / X / V copy, cut and paste: with the mouse over the board, pasted copies land where the pointer is. Ctrl+D duplicates (next to the original); Del deletes; Ctrl+A selects all.',
     ],
   },
   {

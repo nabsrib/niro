@@ -49,8 +49,8 @@ function builtInThumb(id: string, build: () => BoardContent): string | null {
 
 /**
  * Templates gallery (toolbar button or Shift+T): ready-made layouts by
- * category, plus your own saved templates. Click one to add it to the middle
- * of the view.
+ * category, plus your own saved templates. Click one, then click the board
+ * where it should go (placing.ts).
  */
 export function TemplatesDialog() {
   const open = useTemplatesDialog((s) => s.open);

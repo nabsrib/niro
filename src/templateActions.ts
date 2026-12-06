@@ -2,8 +2,7 @@ import { create } from 'zustand';
 import { collect, useBoard } from './store';
 import { commitActiveEdit } from './editing';
 import { parseBoard, type BoardContent } from './boardFile';
-import { boundsOf } from './geometry';
-import { glideToBox } from './cameraGlide';
+import { startPlacing } from './placing';
 import { openKV, type KV } from './kv';
 import type { Item } from './types';
 
@@ -66,22 +65,15 @@ async function saveList(list: SavedTemplate[]): Promise<boolean> {
 }
 
 /**
- * Put template content on the board, centred on the view, as one undo step,
- * selected so it can be dragged into place. Zooms out if it doesn't fit.
+ * Start placing template content: a faded preview follows the pointer and a
+ * click puts it there (placing.ts), like Miro. The zoom stays as it is.
  */
 export function insertTemplate(content: BoardContent, name: string) {
   commitActiveEdit();
   const s = useBoard.getState();
   if (s.readOnly) return;
   if (!content.items.length && !content.connectors.length) return;
-  const { camera: c, viewport: v } = s;
-  const center = { x: (v.w / 2 - c.x) / c.z, y: (v.h / 2 - c.y) / c.z };
-  s.setTool('select');
-  s.insertBoard(content, center);
-  const after = useBoard.getState();
-  const box = boundsOf(after.selected.map((id) => after.items[id]).filter(Boolean));
-  if (box && (box.w * c.z > v.w * 0.9 || box.h * c.z > v.h * 0.85)) glideToBox(box, 80, c.z);
-  s.showNotice(`Added "${name}". Drag it into place; Ctrl+Z to undo.`);
+  startPlacing(content, name);
 }
 
 /**

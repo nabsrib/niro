@@ -4943,3 +4943,40 @@ button.more-tools__side:hover { color: var(--ink); background: #e4e4ea; }
 }
 
 .seq-tools__numbers { font-weight: 700; font-size: 12px; letter-spacing: 0.02em; }
+
+/* ---------- placing a template ---------- */
+.placing-ghost {
+  position: absolute;
+  opacity: 0.55;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 18px rgba(16, 16, 32, 0.18));
+}
+
+.placing-ghost--box {
+  border: 2px dashed var(--accent);
+  border-radius: 8px;
+  background: rgba(66, 98, 255, 0.06);
+}
+
+.placing-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 56px;
+  transform: translateX(-50%);
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: #1a1a1a;
+  color: #fff;
+  font-size: 13px;
+  white-space: nowrap;
+  box-shadow: var(--shadow);
+  pointer-events: none;
+}
+
+.placing-hint kbd {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.18);
+  font: inherit;
+  font-size: 12px;
+}

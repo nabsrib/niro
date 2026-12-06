@@ -25,6 +25,7 @@ import { ERASER_DEFAULT, HIGHLIGHTER_COLORS, HIGHLIGHTER_WIDTHS, PEN_COLORS, PEN
 import { borderWidth, compartmentLayout, isCompartmentShape, shapeOf } from './shapes';
 import { myIdentity } from './identity';
 import { iconLabelH } from './iconLibrary';
+import { pointerWorld } from './pointer';
 import { alignDeltas, arrangeUnits, distributeDeltas, expandGroups, remapGroups, type AlignHow } from './arrange';
 import {
   BRANCH_COLORS,
@@ -1068,7 +1069,13 @@ export const useBoard = create<BoardState>()((set, get) => ({
   paste: () => {
     const { clipboard } = get();
     if (!clipboard.items.length && !clipboard.connectors.length) return;
-    // Keep the pasted copies as the clipboard so repeated pastes cascade.
+    // With the mouse over the board, the copies land centred on the pointer (like Miro).
+    const at = pointerWorld();
+    if (at) {
+      get().insertBoard(clipboard, at);
+      return;
+    }
+    // Otherwise next to the originals; keep the copies as the clipboard so repeated pastes cascade.
     set({ clipboard: insertCopies(clipboard) });
   },
   reorder: (ids, where) => {

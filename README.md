@@ -145,8 +145,9 @@ small optional server adds what makes a whiteboard a team tool:
   flowchart, org chart, mind map, UML class diagram, ER diagram, use case diagram, sequence diagram, state
   diagram, kanban, timeline, user story map, retrospective, daily stand-up, brainstorm, SWOT, priority matrix,
   customer journey map, Business Model Canvas, persona and a wireframe kit (phone screen, desktop page, parts to
-  copy). Click one
-  to add it to the middle of the view (selected, one undo step). **My templates**: select items and use "Save as
+  copy). Click one, then
+  click the board where it should go: a faded preview follows the mouse at the board's zoom (scroll to move around,
+  Esc or right-click cancels); it lands selected, as one undo step. **My templates**: select items and use "Save as
   template" in their toolbar; saved in this browser, with rename and delete in the gallery.
 
 ### Selecting and arranging
@@ -365,7 +366,7 @@ phone ──Wi-Fi──► your computer :5173 (Vite: the app)
 | Double-click a sticky, shape or text | Edit its text |
 | Alt (while dragging) | Disable snapping |
 | Ctrl+Z, Ctrl+Shift+Z / Ctrl+Y | Undo, redo |
-| Ctrl+D, Ctrl+C / X / V | Duplicate, copy / cut / paste |
+| Ctrl+D, Ctrl+C / X / V | Duplicate, copy / cut / paste (pastes at the mouse pointer) |
 | Ctrl+S, Ctrl+O | Export JSON, open JSON (replace board) |
 | Ctrl+A, Esc | Select all, deselect |
 | Del / Backspace | Delete |

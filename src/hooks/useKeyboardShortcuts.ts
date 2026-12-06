@@ -11,6 +11,7 @@ import { openSearch } from '../components/SearchBar';
 import { tableKeyDown } from '../tableActions';
 import { toggleIconPanel } from '../iconActions';
 import { treeNeighbor } from '../trees';
+import { cancelPlacing, usePlacing } from '../placing';
 import { glideTo } from '../cameraGlide';
 
 /** Pan (without zooming) so item `id` is on screen, if it isn't already. */
@@ -83,6 +84,12 @@ export function useKeyboardShortcuts() {
       if (e.code === 'Space') {
         e.preventDefault();
         if (!e.repeat) s.setSpaceHeld(true);
+        return;
+      }
+
+      // Placing a template: Esc cancels it.
+      if (e.key === 'Escape' && usePlacing.getState().placing) {
+        cancelPlacing();
         return;
       }
 

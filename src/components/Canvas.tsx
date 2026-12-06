@@ -62,6 +62,8 @@ import { cellAt, resizeCol, resizeRow, spanOf, tableLayout } from '../tables';
 import { activeTableSel, fitTableRows, oneCell, setTableSel, startCellEdit } from '../tableActions';
 import { ICON_DRAG_TYPE, addIcon } from '../iconActions';
 import { headHeight, isPinned, lineX, messagePatch } from '../sequence';
+import { cancelPlacing, finishPlacing, usePlacing } from '../placing';
+import { setPointerWorld } from '../pointer';
 import { DeckControls } from './DeckControls';
 import { RegionPicker } from './RegionPicker';
 
@@ -222,6 +224,7 @@ export function Canvas() {
   const presenting = useBoard((s) => s.presenting !== null);
   const spaceHeld = useBoard((s) => s.spaceHeld);
   const camera = useBoard((s) => s.camera);
+  const placingNow = usePlacing((p) => p.placing !== null);
 
   // Track viewport size (used by zoom buttons / zoom-to-fit).
   useEffect(() => {
@@ -293,6 +296,13 @@ export function Canvas() {
 
     const screen = local(e);
     const world = screenToWorld(screen, s.camera);
+
+    // Placing a template: a left click puts it here (right / middle drag still pans; a right click cancels).
+    if (usePlacing.getState().placing && e.button === 0 && !s.spaceHeld) {
+      e.preventDefault();
+      finishPlacing(world);
+      return;
+    }
 
     // Pan: right or middle mouse drag (like Miro), hand tool, or space + drag.
     if (e.button === 1 || e.button === 2 || (e.button === 0 && (s.tool === 'hand' || s.spaceHeld))) {
@@ -693,6 +703,9 @@ export function Canvas() {
     const s = useBoard.getState();
     const screen = local(e);
     const world = screenToWorld(screen, s.camera);
+    // Remembered for paste (copies land at the pointer) and the template preview.
+    setPointerWorld(world);
+    if (usePlacing.getState().placing) usePlacing.setState({ at: screen });
 
     if (!g) {
       // Hover feedback for the connector tool: highlight the item we'd attach to.
@@ -1095,6 +1108,11 @@ export function Canvas() {
         setPanning(false);
         // Right click without dragging (dragging pans): the menu, for what was under the pointer.
         const at = local(e);
+        // Placing a template: a right click (no drag) cancels it.
+        if (g.button === 2 && dist(at, g.startScreen) < DRAG_THRESHOLD && usePlacing.getState().placing) {
+          cancelPlacing();
+          break;
+        }
         if (g.button === 2 && dist(at, g.startScreen) < DRAG_THRESHOLD) {
           const target = g.menuFor;
           if (target && !s.selected.includes(target)) {
@@ -1191,6 +1209,8 @@ export function Canvas() {
 
   const onPointerLeave = () => {
     if (!gesture.current) useBoard.getState().setConnectHint(null);
+    setPointerWorld(null);
+    if (usePlacing.getState().at) usePlacing.setState({ at: null });
   };
 
   const onDoubleClick = (e: React.MouseEvent) => {
@@ -1214,6 +1234,8 @@ export function Canvas() {
 
   const cursor = panning
     ? 'grabbing'
+    : placingNow
+      ? 'copy'
     : tool === 'hand' || spaceHeld
       ? 'grab'
       : isCreationTool(tool) || tool === 'connector' || tool === 'pen' || tool === 'comment'
@@ -1296,6 +1318,7 @@ export function Canvas() {
         {!presenting && <SelectionOverlay />}
         {!presenting && <DeckControls />}
         {!presenting && <RegionPicker />}
+        <PlacingGhost camera={camera} />
         {gesture.current?.kind === 'draw' && strokeVersion > 0 && (
           <svg className={`pen-preview${gesture.current.highlight ? ' pen-preview--highlight' : ''}`}>
             <path
@@ -1323,6 +1346,39 @@ export function Canvas() {
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * The template being placed: its faded picture centred on the pointer, at the
+ * board's zoom, and a hint (click to place, Esc to cancel).
+ */
+function PlacingGhost({ camera }: { camera: Camera }) {
+  const placing = usePlacing((p) => p.placing);
+  const at = usePlacing((p) => p.at);
+  if (!placing) return null;
+  const { box } = placing;
+  return (
+    <>
+      {at &&
+        (placing.svg ? (
+          <img
+            className="placing-ghost"
+            src={placing.svg}
+            alt=""
+            draggable={false}
+            style={{ left: at.x + box.dx * camera.z, top: at.y + box.dy * camera.z, width: box.w * camera.z, height: box.h * camera.z }}
+          />
+        ) : (
+          <div
+            className="placing-ghost placing-ghost--box"
+            style={{ left: at.x + box.dx * camera.z, top: at.y + box.dy * camera.z, width: box.w * camera.z, height: box.h * camera.z }}
+          />
+        ))}
+      <div className="placing-hint" data-ui>
+        Click to place <b>{placing.name}</b> · scroll to move around · <kbd>Esc</kbd> to cancel
+      </div>
+    </>
   );
 }
 
