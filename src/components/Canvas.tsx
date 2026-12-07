@@ -8,6 +8,7 @@ import {
   HANDLES,
   MIN_ITEM_SIZE,
   boundsOf,
+  clampZoom,
   containsPoint,
   intersects,
   normalizeRect,
@@ -67,8 +68,10 @@ import { setPointerWorld } from '../pointer';
 import { DeckControls } from './DeckControls';
 import { RegionPicker } from './RegionPicker';
 
-/** Screen pixels the pointer must travel before a press becomes a drag. */
-const DRAG_THRESHOLD = 3;
+/** Screen pixels the pointer must travel before a press becomes a drag (3 for a mouse, 8 under a finger). */
+let DRAG_THRESHOLD = 3;
+/** How long a finger must rest in place to open the menu. */
+const LONG_PRESS_MS = 550;
 
 type FreeEnds = { from?: Vec; to?: Vec };
 
@@ -211,6 +214,11 @@ export function Canvas() {
   // Last press on an item, to spot a double press that opens its text editor.
   const lastItemPress = useRef<{ id: string; time: number } | null>(null);
   const editOnRelease = useRef<string | null>(null);
+  // Touch: where each finger is (screen), the pinch in progress, and the long-press timer.
+  const touches = useRef(new Map<number, Vec>());
+  const pinch = useRef<{ d: number; c: Vec; cam: Camera } | null>(null);
+  const longPress = useRef<number | undefined>(undefined);
+  const swipe = useRef<Vec | null>(null);
   const [marquee, setMarquee] = useState<Box | null>(null);
   const shared = useShared(useShallow((s) => ({ bg: s.bg, grid: s.grid })));
   const [panning, setPanning] = useState(false);
@@ -283,12 +291,109 @@ export function Canvas() {
     if (g.kind !== 'pan') useBoard.getState().setInteracting(true);
   };
 
+  /**
+   * Open the right-click menu at screen point `at` for `target` (an item or
+   * connector id, selected first; null = the board). Used by a right click and
+   * by a long press on a touch screen.
+   */
+  const menuAt = (at: Vec, target: string | null) => {
+    const s = useBoard.getState();
+    if (target && !s.selected.includes(target)) {
+      s.setSelected(s.items[target] ? groupMembers(s.items, s.order, target) : [target]);
+    }
+    // On a table: pick the cell under the pointer (unless it is among the picked ones), for the row / column entries.
+    const table = target ? s.items[target] : undefined;
+    if (table?.type === 'table' && useBoard.getState().selected.length === 1) {
+      const cell = cellAt(table, screenToWorld(at, s.camera));
+      const cur = activeTableSel();
+      const sp = cur && spanOf(table, cur.sel);
+      const inside = sp && cell && cell.r >= sp.top && cell.r <= sp.bottom && cell.c >= sp.left && cell.c <= sp.right;
+      if (cell && !inside) setTableSel(oneCell(table.id, cell.r, cell.c));
+    }
+    if (!target) {
+      // On the board: keep a selection only when clicking inside it.
+      const box = boundsOf(s.selected.map((id) => s.items[id]).filter(Boolean));
+      if (!box || !containsPoint(box, screenToWorld(at, s.camera))) s.setSelected([]);
+    }
+    openContextMenu(at, screenToWorld(at, s.camera));
+  };
+
+  /** What the menu would be for under `target`: an item, a connector, or a frame by its title (else the board). */
+  const menuTarget = (target: Element): string | null => {
+    const s = useBoard.getState();
+    const id = attr(target, 'data-item-id') ?? attr(target, 'data-connector-id');
+    if (id && isFrame(s.items[id]) && !target.closest('[data-frame-title]') && !s.selected.includes(id)) return null;
+    return id;
+  };
+
+  /** Drop the gesture in progress without finishing it (a second finger landed, or a long press took over). */
+  const abortGesture = (pointerId?: number) => {
+    const g = gesture.current;
+    window.clearTimeout(longPress.current);
+    editOnRelease.current = null;
+    if (!g) return;
+    gesture.current = null;
+    if (pointerId !== undefined && ref.current?.hasPointerCapture(pointerId)) ref.current.releasePointerCapture(pointerId);
+    const s = useBoard.getState();
+    // An item the first finger just started creating is taken back.
+    if (g.kind === 'create' && !g.dragged) s.undo();
+    s.setInteracting(false);
+    s.setGuides([]);
+    s.setConnectHint(null);
+    s.setDeckDrop(null);
+    s.setTreeDrop(null);
+    s.setStackDrop(null);
+    setMarquee(null);
+    setPanning(false);
+  };
+
+  /**
+   * Touch screens. Two fingers pinch to zoom and drag to pan (whatever one finger
+   * had started is dropped); a finger held still for a moment opens the menu.
+   * Returns true when the press was taken here.
+   */
+  const touchDown = (e: ReactPointerEvent<HTMLDivElement>, target: Element): boolean => {
+    const at = local(e);
+    touches.current.set(e.pointerId, at);
+    // Drags need a little more travel under a finger than under a mouse.
+    DRAG_THRESHOLD = 8;
+    if (touches.current.size >= 2) {
+      abortGesture();
+      const [a, b] = [...touches.current.values()];
+      pinch.current = { d: Math.max(dist(a, b), 1), c: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, cam: useBoard.getState().camera };
+      return true;
+    }
+    // Long press: the menu for what is under the finger (select and hand tools only).
+    const s = useBoard.getState();
+    window.clearTimeout(longPress.current);
+    if ((s.tool === 'select' || s.tool === 'hand') && !usePlacing.getState().placing && !s.presenting) {
+      const pointerId = e.pointerId;
+      longPress.current = window.setTimeout(() => {
+        const now = touches.current.get(pointerId);
+        const g = gesture.current;
+        // Only if the finger stayed put and nothing is being dragged.
+        if (!now || touches.current.size !== 1 || dist(now, at) > 8) return;
+        if (g && 'moved' in g && g.moved) return;
+        abortGesture(pointerId);
+        navigator.vibrate?.(12);
+        menuAt(at, menuTarget(target));
+      }, LONG_PRESS_MS);
+    }
+    return false;
+  };
+
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     const target = e.target as Element;
     if (target.closest('[data-editor], [data-ui]')) return;
     const s = useBoard.getState();
-    // Presenting: the board is view-only.
-    if (s.presenting) return;
+    // Presenting: the board is view-only (a swipe left / right changes the slide).
+    if (s.presenting) {
+      if (e.pointerType === 'touch') swipe.current = local(e);
+      return;
+    }
+    if (e.pointerType === 'touch') {
+      if (touchDown(e, target)) return;
+    } else DRAG_THRESHOLD = 3;
     if (s.editingId) {
       commitActiveEdit();
       (document.activeElement as HTMLElement | null)?.blur();
@@ -308,8 +413,7 @@ export function Canvas() {
     if (e.button === 1 || e.button === 2 || (e.button === 0 && (s.tool === 'hand' || s.spaceHeld))) {
       e.preventDefault();
       // What a right click (no drag) would open the menu for: an item, a connector, or a frame by its title.
-      let menuFor = e.button === 2 ? (attr(target, 'data-item-id') ?? attr(target, 'data-connector-id')) : null;
-      if (menuFor && isFrame(s.items[menuFor]) && !target.closest('[data-frame-title]') && !s.selected.includes(menuFor)) menuFor = null;
+      const menuFor = e.button === 2 ? menuTarget(target) : null;
       begin(e, { kind: 'pan', startScreen: screen, startCam: s.camera, button: e.button, menuFor });
       setPanning(true);
       return;
@@ -692,6 +796,14 @@ export function Canvas() {
       return;
     }
 
+    // Empty canvas under a finger: drag to pan (a tap deselects), like every touch whiteboard.
+    if (e.pointerType === 'touch') {
+      s.setSelected([]);
+      begin(e, { kind: 'pan', startScreen: screen, startCam: s.camera, button: 0, menuFor: null });
+      setPanning(true);
+      return;
+    }
+
     // Empty canvas: marquee selection.
     const base = e.shiftKey ? s.selected : [];
     if (!e.shiftKey) s.setSelected([]);
@@ -699,9 +811,24 @@ export function Canvas() {
   };
 
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    const g = gesture.current;
     const s = useBoard.getState();
     const screen = local(e);
+    if (e.pointerType === 'touch' && touches.current.has(e.pointerId)) {
+      touches.current.set(e.pointerId, screen);
+      // Two fingers: zoom by how far apart they are, pan by where their middle is.
+      const p = pinch.current;
+      if (p && touches.current.size >= 2) {
+        const [a, b] = [...touches.current.values()];
+        const c = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        const z = clampZoom((p.cam.z * Math.max(dist(a, b), 1)) / p.d);
+        // The board point that was under the fingers' middle stays under it.
+        const wx = (p.c.x - p.cam.x) / p.cam.z;
+        const wy = (p.c.y - p.cam.y) / p.cam.z;
+        s.setCamera({ z, x: c.x - wx * z, y: c.y - wy * z });
+        return;
+      }
+    }
+    const g = gesture.current;
     const world = screenToWorld(screen, s.camera);
     // Remembered for paste (copies land at the pointer) and the template preview.
     setPointerWorld(world);
@@ -1076,6 +1203,23 @@ export function Canvas() {
   };
 
   const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    // Presenting on a touch screen: swipe left for the next slide, right for the previous one.
+    if (swipe.current) {
+      const dx = local(e).x - swipe.current.x;
+      swipe.current = null;
+      const st = useBoard.getState();
+      if (st.presenting && Math.abs(dx) > 50) st.goToSlide(st.presenting.index + (dx < 0 ? 1 : -1));
+      return;
+    }
+    if (e.pointerType === 'touch') {
+      window.clearTimeout(longPress.current);
+      touches.current.delete(e.pointerId);
+      // The end of a pinch: the finger still down doesn't start anything.
+      if (pinch.current) {
+        if (touches.current.size < 2) pinch.current = null;
+        return;
+      }
+    }
     // Open the label editor only now: focusing it on press would lose focus
     // again to the browser's own handling of that press.
     const editId = editOnRelease.current;
@@ -1113,27 +1257,7 @@ export function Canvas() {
           cancelPlacing();
           break;
         }
-        if (g.button === 2 && dist(at, g.startScreen) < DRAG_THRESHOLD) {
-          const target = g.menuFor;
-          if (target && !s.selected.includes(target)) {
-            s.setSelected(s.items[target] ? groupMembers(s.items, s.order, target) : [target]);
-          }
-          // On a table: pick the cell under the pointer (unless it is among the picked ones), for the row / column entries.
-          const table = target ? s.items[target] : undefined;
-          if (table?.type === 'table' && useBoard.getState().selected.length === 1) {
-            const cell = cellAt(table, screenToWorld(at, s.camera));
-            const cur = activeTableSel();
-            const sp = cur && spanOf(table, cur.sel);
-            const inside = sp && cell && cell.r >= sp.top && cell.r <= sp.bottom && cell.c >= sp.left && cell.c <= sp.right;
-            if (cell && !inside) setTableSel(oneCell(table.id, cell.r, cell.c));
-          }
-          if (!target) {
-            // On the board: keep a selection only when clicking inside it.
-            const box = boundsOf(s.selected.map((id) => s.items[id]).filter(Boolean));
-            if (!box || !containsPoint(box, screenToWorld(at, s.camera))) s.setSelected([]);
-          }
-          openContextMenu(at, screenToWorld(at, s.camera));
-        }
+        if (g.button === 2 && dist(at, g.startScreen) < DRAG_THRESHOLD) menuAt(at, g.menuFor);
         break;
       }
       case 'move':

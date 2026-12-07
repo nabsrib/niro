@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { create } from 'zustand';
 import { useBoard } from '../store';
 import { useAccount } from '../account';
-import { createBoard, deleteBoard, duplicateBoard, loadThumbs, renameBoard, switchBoard } from '../boards';
+import { createBoard, deleteBoard, duplicateBoard, loadThumbs, renameBoard, setBoardPrefs, switchBoard } from '../boards';
 import type { BoardMeta } from '../types';
 import { Icons } from './Icons';
 
@@ -31,7 +31,11 @@ const when = (t: number) => {
 /**
  * Boards dashboard (like Miro's home): every board as a card with a picture of
  * it, newest first or by name, with a search box; open, rename, duplicate or
- * delete from the card. Pictures are saved as boards are edited here (boards
+ * delete from the card. Star the boards you use most (they come first, and
+ * "Starred" shows only them) and sort boards into folders (a folder is just a
+ * name on the board; it disappears when its last board leaves). Stars and
+ * folders are your own: kept with your account for its boards, in this
+ * browser for the others. Pictures are saved as boards are edited here (boards
  * never opened in this browser show a placeholder).
  */
 export function BoardsDashboard() {
@@ -47,6 +51,17 @@ function Dashboard() {
   const [thumbs, setThumbs] = useState<Record<string, string>>({});
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<Sort>('recent');
+  /** Which boards show: all, the starred ones, or one folder (`f:<name>`). */
+  const [view, setView] = useState('all');
+  /** The board whose folder menu is open. */
+  const [folderFor, setFolderFor] = useState<string | null>(null);
+  const folders = useMemo(() => [...new Set(boards.map((b) => b.folder).filter((f): f is string => !!f))].sort((a, b) => a.localeCompare(b)), [boards]);
+  const starredCount = boards.filter((b) => b.starred).length;
+  // A folder that lost its last board: back to all boards.
+  useEffect(() => {
+    if (view.startsWith('f:') && !folders.includes(view.slice(2))) setView('all');
+    if (view === 'starred' && !starredCount) setView('all');
+  }, [view, folders, starredCount]);
 
   useEffect(() => {
     let alive = true;
@@ -69,9 +84,22 @@ function Dashboard() {
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = boards.filter((b) => !q || b.name.toLowerCase().includes(q));
-    return list.sort((a, b) => (sort === 'name' ? a.name.localeCompare(b.name) : b.updatedAt - a.updatedAt));
-  }, [boards, query, sort]);
+    const list = boards.filter(
+      (b) => (!q || b.name.toLowerCase().includes(q)) && (view === 'all' || (view === 'starred' ? !!b.starred : b.folder === view.slice(2))),
+    );
+    // Starred boards come first.
+    return list.sort((a, b) => Number(!!b.starred) - Number(!!a.starred) || (sort === 'name' ? a.name.localeCompare(b.name) : b.updatedAt - a.updatedAt));
+  }, [boards, query, sort, view]);
+
+  const moveTo = (b: BoardMeta, folder: string) => {
+    setFolderFor(null);
+    void setBoardPrefs(b.id, { folder });
+  };
+  const newFolder = (b: BoardMeta) => {
+    const name = window.prompt('Name of the new folder:', '')?.trim();
+    if (name) moveTo(b, name);
+    else setFolderFor(null);
+  };
 
   const openBoard = (id: string) => {
     close();
@@ -87,7 +115,15 @@ function Dashboard() {
 
   return (
     <div className="modal-backdrop dashboard-backdrop" data-ui onPointerDown={(e) => e.target === e.currentTarget && close()}>
-      <div className="templates-dialog dashboard" role="dialog" aria-label="All boards">
+      <div
+        className="templates-dialog dashboard"
+        role="dialog"
+        aria-label="All boards"
+        onPointerDown={(e) => {
+          // A press outside the open folder menu closes it.
+          if (folderFor && !(e.target as Element).closest('[data-folder-menu]')) setFolderFor(null);
+        }}
+      >
         <div className="export-dialog__header">
           <span>All boards ({boards.length})</span>
           <button className="icon-btn icon-btn--sm" aria-label="Close" onClick={close}>
@@ -104,9 +140,32 @@ function Dashboard() {
             ))}
           </div>
         </div>
+        {(starredCount > 0 || folders.length > 0) && (
+          <div className="dashboard__views" role="tablist" aria-label="Show">
+            <button className={`dashboard__view${view === 'all' ? ' is-active' : ''}`} role="tab" aria-selected={view === 'all'} onClick={() => setView('all')}>
+              All boards
+            </button>
+            {starredCount > 0 && (
+              <button className={`dashboard__view${view === 'starred' ? ' is-active' : ''}`} role="tab" aria-selected={view === 'starred'} onClick={() => setView('starred')}>
+                ★ Starred ({starredCount})
+              </button>
+            )}
+            {folders.map((f) => (
+              <button
+                key={f}
+                className={`dashboard__view${view === `f:${f}` ? ' is-active' : ''}`}
+                role="tab"
+                aria-selected={view === `f:${f}`}
+                onClick={() => setView(`f:${f}`)}
+              >
+                <Icons.folder /> {f} ({boards.filter((b) => b.folder === f).length})
+              </button>
+            ))}
+          </div>
+        )}
         <div className="templates-dialog__main">
           <div className="templates-grid">
-            {!query.trim() && (
+            {!query.trim() && view === 'all' && (
               <button
                 className="template-card__pick dashboard__new"
                 onClick={() => {
@@ -128,15 +187,55 @@ function Dashboard() {
                     {thumbs[b.id] ? <img src={thumbs[b.id]} alt="" draggable={false} /> : <span className="dashboard__empty">No picture yet</span>}
                   </span>
                   <span className="template-card__name">
+                    {b.starred ? '★ ' : ''}
                     {b.name}
                     {b.id === boardId ? ' · open now' : ''}
                   </span>
                   <span className="template-card__desc">
                     {when(b.updatedAt)}
                     {signedIn ? ` · ${placeOf(b)}` : ''}
+                    {b.folder ? ` · ${b.folder}` : ''}
                   </span>
                 </button>
-                <div className="template-card__actions">
+                <div className="template-card__actions" data-folder-menu={folderFor === b.id ? '' : undefined}>
+                  <button
+                    className={`icon-btn icon-btn--sm dashboard__star${b.starred ? ' is-on' : ''}`}
+                    title={b.starred ? 'Remove the star' : 'Star this board (starred boards come first)'}
+                    aria-label={b.starred ? `Remove the star from ${b.name}` : `Star ${b.name}`}
+                    aria-pressed={!!b.starred}
+                    onClick={() => void setBoardPrefs(b.id, { starred: !b.starred })}
+                  >
+                    {b.starred ? '★' : '☆'}
+                  </button>
+                  <button
+                    className={`icon-btn icon-btn--sm${b.folder ? ' icon-btn--active' : ''}`}
+                    title={b.folder ? `In folder “${b.folder}”: move it` : 'Put in a folder'}
+                    aria-label={`Folder of ${b.name}`}
+                    aria-expanded={folderFor === b.id}
+                    onClick={() => setFolderFor(folderFor === b.id ? null : b.id)}
+                  >
+                    <Icons.folder />
+                  </button>
+                  {folderFor === b.id && (
+                    <div className="menu dashboard__folder-menu" role="menu">
+                      {folders.map((f) => (
+                        <button key={f} className="menu__item" role="menuitem" onClick={() => moveTo(b, f)}>
+                          <span>
+                            {b.folder === f ? '✓ ' : ''}
+                            {f}
+                          </span>
+                        </button>
+                      ))}
+                      <button className="menu__item" role="menuitem" onClick={() => newFolder(b)}>
+                        <span>New folder…</span>
+                      </button>
+                      {b.folder && (
+                        <button className="menu__item" role="menuitem" onClick={() => moveTo(b, '')}>
+                          <span>Take out of “{b.folder}”</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
                   {b.role !== 'viewer' && (
                     <button
                       className="icon-btn icon-btn--sm"
@@ -165,7 +264,7 @@ function Dashboard() {
               </div>
             ))}
           </div>
-          {!shown.length && query.trim() && <p className="templates-dialog__empty">No board is called “{query}”.</p>}
+          {!shown.length && query.trim() && <p className="templates-dialog__empty">No board {view === 'all' ? '' : 'here '}is called “{query}”.</p>}
         </div>
       </div>
     </div>

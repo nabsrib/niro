@@ -72,6 +72,8 @@ small optional server adds what makes a whiteboard a team tool:
   and keys, what is inside each (shapes, pen modes, frame sizes, templates, icons, emoji) and a search box that
   finds any of them; a pin on each tool puts it on the bar (remembered in this browser; Image is pinned at first).
   Clicking the active tool again hides its options.
+- **Touch screens**: pinch to zoom, one finger to pan, hold a finger still for the menu, bigger handles and
+  buttons, and a bottom toolbar on phones (see "Using niro on your phone").
 - **Zoom controls** and fit to content; a **minimap** (button next to them) shows the whole board in small:
   click or drag on it to jump there.
 - **Help** (the **?** button in the bottom-right corner, the `?` key, or the right-click menu): a **Guide** with
@@ -105,6 +107,7 @@ small optional server adds what makes a whiteboard a team tool:
   status, and about 50 architecture icons: server, database, queue, API, load balancer, cache, CDN…). Search,
   categories, recently used; click to place or drag onto the board; recolor, resize, label, connect, swap.
 - **Tags** on any item (toolbar tag button): colored chips; the search bar filters the board by tag (the rest fades).
+  The tags menu also renames a tag or removes it from every item on the board (one undo step).
 - **Comments** (C): click the board to start a thread; a pin marks it. Click a pin to read and reply
   (Ctrl+Enter), resolve / reopen or delete; drag a pin to move it. Pins keep their size at any zoom and move
   with their frame. Viewers can read comments. Type **@** to mention someone: they get a notice and a red dot on
@@ -148,7 +151,9 @@ small optional server adds what makes a whiteboard a team tool:
   copy). Click one, then
   click the board where it should go: a faded preview follows the mouse at the board's zoom (scroll to move around,
   Esc or right-click cancels); it lands selected, as one undo step. **My templates**: select items and use "Save as
-  template" in their toolbar; saved in this browser, with rename and delete in the gallery.
+  template" in their toolbar; rename and delete in the gallery. Signed in, they are kept with your account (on
+  every device; templates saved in the browser before signing in move there); signed out or as a guest, in this
+  browser.
 
 ### Selecting and arranging
 
@@ -181,7 +186,7 @@ timer, a vote or private mode runs it (they or the board owner change or end it;
 - **Timer**: 1–15 minutes or your own; pause, +1 min, stop; a chime at zero that each person can mute.
 - **Dot voting** (like Miro's): a question; vote on sticky notes, everything, or only the selected items / frames;
   votes per person; one or several per item; a time limit that ends it by itself; results for everyone or the
-  facilitator first. Everyone gets a notice, votable items are outlined, votes stay hidden until the end, then
+  facilitator first; anonymous, or showing who voted for what (people are told before they vote). Everyone gets a notice, votable items are outlined, votes stay hidden until the end, then
   badges and a ranked list show the results. A **voting box** lists every idea as a card (+ / − votes, click to
   go there, drag onto the board for a copy, add a new idea in the blank field). **Viewers can vote too** (their
   votes go through the server).
@@ -239,7 +244,9 @@ timer, a vote or private mode runs it (they or the board owner change or end it;
 ### Boards, saving and files
 
 - **All boards**: a dashboard with a picture of every board (niro menu → All boards): find, sort, open,
-  rename, duplicate or delete. Pictures are saved as boards are edited in this browser.
+  rename, duplicate or delete. **Star** boards (they come first; "Starred" shows only them) and sort them into
+  **folders**; stars and folders are your own, kept with your account for its boards. Pictures are saved as
+  boards are edited in this browser.
 - **Board look** (niro menu): the board's color and grid (dots, grid lines or none), for everyone on it.
 - **Export PDF** (niro menu): one page per frame in presentation order, or the whole board on one page.
 - **Multiple boards** from the top-left menu: new, rename, duplicate, delete; the URL (`#board=…`) keeps the
@@ -332,6 +339,20 @@ phone ──Wi-Fi──► your computer :5173 (Vite: the app)
                        ▼
                  niro server :1234 (accounts, boards, live editing)
 ```
+
+**On a touch screen** (phone or tablet):
+
+| Gesture | What it does |
+| --- | --- |
+| Drag with one finger on the empty board | Pan |
+| Pinch with two fingers | Zoom (and pan, following the fingers) |
+| Tap / double-tap an item | Select / edit its text |
+| Drag an item, a handle or a connect dot | Move, resize, connect (handles are bigger on touch screens) |
+| Hold a finger still for half a second | The menu (what right-click opens on a computer) |
+| Swipe left / right while presenting | Next / previous slide |
+
+On a phone-sized screen the toolbar runs along the bottom (swipe it sideways for more tools), panels open as
+sheets above it, and the selection's toolbar sits under the top bar.
 
 ## Configuration
 
@@ -537,7 +558,8 @@ niro/
 | Pictures of image items | The browser's IndexedDB, and `server/data/assets/` for boards kept with an account |
 | Session signing secret | `server/data/auth-secret.txt` (or `BETTER_AUTH_SECRET`); keep it private |
 | Board color / grid, timer, votes, private mode | Inside the board itself (its Yjs document), so wherever the board is |
-| Board pictures for All boards, My templates | That browser's IndexedDB (`thumb:<id>`, `templates`) |
+| Board pictures for All boards; My templates when signed out | That browser's IndexedDB (`thumb:<id>`, `templates`) |
+| My templates when signed in; your stars and folders for account boards | `server/data/niro.sqlite` (`user_template`, `board_pref`) |
 | Small preferences (minimap open, timer sound, seen @mentions) | That browser's localStorage |
 
 `server/data/` is git-ignored. Back it up to keep shared boards and accounts.
@@ -562,7 +584,9 @@ niro/
   draggable end labels, class boxes that grow while typing
 - [x] Mind map extras (detach a branch, arrow keys between nodes) and 4 templates (user story map, Business
   Model Canvas, persona, wireframe kit)
-- [ ] Polish round: account and organising extras, phone / tablet touch
+- [x] Account and organising extras: My templates with the account, board stars and folders, assignees from
+  board members, rename / delete tags board-wide, votes that show who voted
+- [x] Phone / tablet touch: pinch zoom, one-finger pan, long-press menu, bigger handles, phone layout
 - [ ] Board history as commits: save a version with a message, look back, compare, restore or copy
 - [ ] HTTPS and a production setup, before putting niro on the internet
 - [ ] Level of detail when zoomed far out, and a spatial index for 50k+ items

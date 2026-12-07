@@ -259,6 +259,9 @@ export interface BoardMeta {
   /** Guests (no account) may use the link too. */
   guestAccess?: boolean;
   ownerName?: string;
+  /** Your own star and folder for it in the boards dashboard (kept with your account for server boards). */
+  starred?: boolean;
+  folder?: string;
 }
 
 export type Side = 'top' | 'right' | 'bottom' | 'left';

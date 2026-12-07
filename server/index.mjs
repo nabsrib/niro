@@ -10,6 +10,7 @@
 // - Accounts: Better Auth under /api/auth/* (server/auth.mjs).
 // - Boards and sharing: /api/boards... (server/boards.mjs).
 // - Your settings (cursor / avatar color): /api/me (server/me.mjs).
+// - Your saved templates (My templates): /api/templates (server/templates.mjs).
 // - Picture files of image items: /api/assets/<id> (server/assets.mjs), in server/data/assets/.
 // - Page titles for link cards: /api/link-preview?url= (server/links.mjs, public addresses only).
 // - Everything except board content is kept in server/data/niro.sqlite (Node's
@@ -27,6 +28,7 @@ import { fromNodeHeaders, toNodeHandler } from 'better-auth/node';
 import { createAuth } from './auth.mjs';
 import { HttpError, createBoards, readJson, setupBoardTables } from './boards.mjs';
 import { createSettings } from './me.mjs';
+import { TEMPLATE_MAX_BYTES, createTemplates } from './templates.mjs';
 import { createAssets } from './assets.mjs';
 import { linkPreview } from './links.mjs';
 
@@ -45,6 +47,7 @@ const auth = await createAuth(db, DATA, { onGuestLinked: (guestId, userId) => bo
 const authHandler = toNodeHandler(auth);
 setupBoardTables(db);
 const settings = createSettings(db);
+const templates = createTemplates(db);
 const assets = await createAssets(DATA);
 
 /** Picture files (binary, so not through handleApi): signed in and same origin, like the rest of the API. */
@@ -100,7 +103,7 @@ function sendJson(response, status, body) {
  * Our own API routes (signed-in only, same-origin only): /api/boards... and /api/me.
  * `route(method, parts, body, user)` returns [status, body]; parts follow /api/<name>/.
  */
-async function handleApi(request, response, path, route) {
+async function handleApi(request, response, path, route, maxBody) {
   try {
     // Requests must come from the page itself (another site can't use your cookie here).
     const origin = request.headers.origin;
@@ -108,7 +111,7 @@ async function handleApi(request, response, path, route) {
     const session = await auth.api.getSession({ headers: fromNodeHeaders(request.headers) });
     if (!session) throw new HttpError(401, 'Sign in first.');
     const parts = path.split('/').slice(3).filter(Boolean); // ['', 'api', '<name>', ...]
-    const body = ['POST', 'PATCH'].includes(request.method) ? await readJson(request) : {};
+    const body = ['POST', 'PATCH'].includes(request.method) ? await readJson(request, maxBody) : {};
     const [status, result] = await route(request.method, parts, body, session.user);
     sendJson(response, status, result);
   } catch (err) {
@@ -153,7 +156,11 @@ async function saveVotes(method, id, body, user) {
       else if ([...counts.values()].some((n) => n > (v.perItem ?? 1))) refusal = 'Too many votes on one item.';
       else if (ids.some((x) => !items.has(x))) refusal = 'That item is gone.';
       else if (v.scope === 'selection' && Array.isArray(v.ids) && ids.some((x) => !v.ids.includes(x))) refusal = 'That item is not part of this vote.';
-      if (!refusal) shared.set(`vote:${user.id}`, ids);
+      if (!refusal) {
+        shared.set(`vote:${user.id}`, ids);
+        // A vote that shows who voted: the voter's name goes with their votes.
+        if (v.showVoters) shared.set(`voter:${user.id}`, String(user.name ?? '').slice(0, 60));
+      }
     });
   } finally {
     await conn.disconnect();
@@ -178,6 +185,11 @@ const server = new Server({
     }
     if (path === '/api/me') {
       await handleApi(request, response, path, (method, _parts, body, user) => settings.handle(method, body, user));
+      throw null;
+    }
+    if (path === '/api/templates' || path.startsWith('/api/templates/')) {
+      // Templates can be big (a whole layout), so they get more room than other requests.
+      await handleApi(request, response, path, (method, parts, body, user) => templates.handle(method, parts, body, user), TEMPLATE_MAX_BYTES);
       throw null;
     }
     if (path === '/api/link-preview') {

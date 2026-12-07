@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { boardsApi } from '../api';
 import { useBoard } from '../store';
 import { usePresence } from '../collab/connection';
-import { boardTags, normalizeTag, tagColor } from '../tags';
+import { boardTags, normalizeTag, retagFilter, tagColor } from '../tags';
 import { CODE_LANGS } from '../codeHighlight';
 import { embedUrl, toggleEmbed } from '../links';
 import { TASK_STATUSES, type Item } from '../types';
@@ -14,18 +15,40 @@ import { openIconPanel, toggleIconLabel } from '../iconActions';
  * language, link card / embed switch, and tags.
  */
 
+/** Names of the open board's members (owner included), for a board kept with an account; else none. */
+function useBoardMembers(): string[] {
+  const boardId = useBoard((s) => s.boardId);
+  const role = useBoard((s) => s.boards.find((b) => b.id === s.boardId)?.role);
+  const [members, setMembers] = useState<string[]>([]);
+  useEffect(() => {
+    setMembers([]);
+    if (!boardId || !role) return;
+    let alive = true;
+    boardsApi
+      .members(boardId)
+      .then((list) => alive && setMembers(list.map((m) => m.name).filter(Boolean)))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [boardId, role]);
+  return members;
+}
+
 /** Status, due date and assignee of one task card (each change one undo step). */
 export function TaskFields({ item }: { item: Item }) {
   const s = useBoard.getState();
   const peers = usePresence((p) => p.peers);
   const me = usePresence((p) => p.me);
   const items = useBoard((st) => st.items);
-  // Names to pick from: people on the board now, and names already on task cards.
+  const members = useBoardMembers();
+  // Names to pick from: the board's members (a board kept with an account), people on the board
+  // now, and names already on task cards.
   const names = useMemo(() => {
-    const set = new Set<string>([me.name, ...peers.map((p) => p.user.name)]);
+    const set = new Set<string>([...members, me.name, ...peers.map((p) => p.user.name)].map((n) => n.replace(/ \(guest\)$/, '')));
     for (const id in items) if (items[id].assignee) set.add(items[id].assignee!);
-    return [...set].filter(Boolean).sort();
-  }, [peers, me, items]);
+    return [...set].filter(Boolean).sort((a, b) => a.localeCompare(b));
+  }, [peers, me, items, members]);
   const status = item.status ?? 'todo';
   return (
     <>
@@ -48,6 +71,7 @@ export function TaskFields({ item }: { item: Item }) {
         className="font-size task-who"
         list="niro-assignees"
         placeholder="Assignee"
+        title="Who does it: pick a board member or type a name"
         aria-label="Assignee"
         defaultValue={item.assignee ?? ''}
         key={item.id + (item.assignee ?? '')}
@@ -143,6 +167,37 @@ export function TagMenu({ ids }: { ids: string[] }) {
                 {tag}
               </span>
               <span className="tag-menu__count">{count}</span>
+              <button
+                type="button"
+                className="tag-menu__edit"
+                title={`Rename “${tag}” everywhere on this board`}
+                aria-label={`Rename tag ${tag}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  const next = normalizeTag(window.prompt(`Rename the tag “${tag}” on all ${count} ${count === 1 ? 'item' : 'items'}:`, tag) ?? '');
+                  if (!next || next === tag) return;
+                  useBoard.getState().renameTag(tag, next);
+                  retagFilter(tag, next);
+                }}
+              >
+                <Icons.pencil />
+              </button>
+              <button
+                type="button"
+                className="tag-menu__edit"
+                title={`Remove “${tag}” from every item on this board`}
+                aria-label={`Delete tag ${tag}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  if (!window.confirm(`Remove the tag “${tag}” from all ${count} ${count === 1 ? 'item' : 'items'} on this board?
+
+Ctrl+Z brings it back.`)) return;
+                  useBoard.getState().deleteTag(tag);
+                  retagFilter(tag, null);
+                }}
+              >
+                ×
+              </button>
             </label>
           ))}
         </div>

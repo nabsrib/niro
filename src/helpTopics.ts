@@ -63,6 +63,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     steps: [
       'Scroll, right-drag, Space + drag or the Hand tool (H) to pan.',
       'Ctrl + scroll or pinch to zoom; Shift+1 fits everything on screen.',
+      'On a phone or tablet: drag the empty board with one finger to pan, pinch with two to zoom, tap to select, double-tap to type, and hold a finger still for half a second to open the menu. On a phone the toolbar runs along the bottom: swipe it sideways for more tools.',
       'The zoom controls sit in the bottom-right corner; the map button next to them shows a minimap: the whole board in small, click or drag on it to jump there.',
     ],
   },
@@ -76,7 +77,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       'Double-click (or Enter) to type; Esc or a click outside finishes.',
       'The toolbar above changes size, bold, alignment and colors; select a few words to style just those.',
       'Many at once: paste a list (one idea per line) onto the board, or right-click the board → "Add sticky notes from a list…": one sticky per line, in a grid.',
-      'Tags: the tag button in the toolbar adds tags like "urgent" or "idea" (colored chips on the item).',
+      'Tags: the tag button in the toolbar adds tags like "urgent" or "idea" (colored chips on the item). In that menu the pencil renames a tag everywhere on the board and × removes it from every item.',
     ],
     tryIt: { label: 'Place a sticky note', action: 'sticky' },
   },
@@ -161,7 +162,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     steps: [
       'Shift+T (or the toolbar button) opens the gallery; click a template, then click the board where it should go (a faded preview follows the mouse; scroll to move around, Esc or right-click cancels).',
       'Templates are ordinary items: change anything; Ctrl+Z removes the whole template.',
-      'Select your own layout and use "Save as template" in its toolbar; it shows under My templates.',
+      'Select your own layout and use "Save as template" in its toolbar; it shows under My templates. Signed in, your templates are kept with your account, so they are on every device.',
     ],
     tryIt: { label: 'Open the templates', action: 'templates' },
   },
@@ -268,7 +269,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     steps: [
       'The workshop button on the toolbar (the stopwatch) opens the tools. Whoever starts a timer, a vote or private mode runs it: only they (or the board owner) can change or end it; everyone else sees it and takes part.',
       'Timer: pick 1–15 minutes or type your own; everyone sees the countdown at the top. The person running it can pause, add a minute or stop; anyone can mute the end chime for themselves (bell).',
-      'Voting: "Set up a vote…" asks for the question, what to vote on (sticky notes, everything, or only the items / frames you selected), votes per person, whether one item may get several of your votes, a time limit and who sees the results first.',
+      'Voting: "Set up a vote…" asks for the question, what to vote on (sticky notes, everything, or only the items / frames you selected), votes per person, whether one item may get several of your votes, a time limit, who sees the results first, and whether the results stay anonymous or show who voted for what (everyone is told before voting).',
       'Taking part: a notice says a vote started; the items you can vote on get a dashed outline. Click to vote, Shift+click to take a vote back. You only see your own votes until it ends. Viewers (view-only members) can vote too.',
       'Voting box (right side): every idea in the vote as a card. + and − add or take back your votes, clicking a card shows it on the board, dragging a card onto the board drops a copy, and the blank field at the bottom adds a new idea as a sticky note.',
       'Results: when time runs out (or the facilitator ends it), badges show the totals and a ranked list appears; click a row to go there. With "Me first", the facilitator shares the results when ready.',
@@ -295,7 +296,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     title: 'Task cards and code blocks',
     what: 'Track work on the board, and share code that stays readable.',
     steps: [
-      'D places a task card: type its name; its toolbar sets the status (To do / Doing / Done), a due date (late ones turn red) and who does it.',
+      'D places a task card: type its name; its toolbar sets the status (To do / Doing / Done), a due date (late ones turn red) and who does it (board members and people on the board are suggested).',
       'B places a code block: double-click and type or paste code (Tab indents); pick the language in its toolbar for colors.',
       'Both grow taller while you type and can carry tags.',
     ],
@@ -357,6 +358,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       'Ctrl+S saves the board as a JSON file; Ctrl+O opens one (pictures included).',
       'Export PDF (niro menu) makes one page per frame, in presentation order (or one page of the whole board).',
       'All boards (niro menu) shows every board as a picture card: find, open, rename, duplicate or delete them.',
+      'Star the boards you use most (☆ on a card): they come first, and "Starred" shows only them. The folder button puts a board in a folder (or a new one); click a folder at the top to see just its boards. Stars and folders are only yours.',
       'Board look (niro menu) changes the board color and the grid (dots, grid lines or none) for everyone on it.',
     ],
     tryIt: { label: 'See all boards', action: 'dashboard' },

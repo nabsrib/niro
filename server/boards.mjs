@@ -44,6 +44,14 @@ export function setupBoardTables(db) {
       opened_at INTEGER NOT NULL,
       PRIMARY KEY (board_id, user_id)
     );
+    -- Each person's own star and folder for a board (the boards dashboard), kept across devices.
+    CREATE TABLE IF NOT EXISTS board_pref (
+      board_id TEXT NOT NULL,
+      user_id TEXT NOT NULL,
+      starred INTEGER NOT NULL DEFAULT 0,
+      folder TEXT,
+      PRIMARY KEY (board_id, user_id)
+    );
   `);
   // Added with guest access (older databases get the column).
   const columns = db.prepare('PRAGMA table_info(board)').all().map((c) => c.name);
@@ -81,6 +89,12 @@ export function createBoards(db, { boardFileOf, removeFile, closeConnections }) 
     setMember: db.prepare(
       'INSERT INTO board_member (board_id, user_id, role, added_at) VALUES (?, ?, ?, ?) ON CONFLICT (board_id, user_id) DO UPDATE SET role = excluded.role',
     ),
+    pref: db.prepare('SELECT starred, folder FROM board_pref WHERE board_id = ? AND user_id = ?'),
+    setPref: db.prepare(
+      'INSERT INTO board_pref (board_id, user_id, starred, folder) VALUES (?, ?, ?, ?) ON CONFLICT (board_id, user_id) DO UPDATE SET starred = excluded.starred, folder = excluded.folder',
+    ),
+    delPrefs: db.prepare('DELETE FROM board_pref WHERE board_id = ?'),
+    delPref: db.prepare('DELETE FROM board_pref WHERE board_id = ? AND user_id = ?'),
     userByEmail: db.prepare('SELECT id, name, email FROM "user" WHERE lower(email) = lower(?) AND NOT coalesce("isAnonymous", 0)'),
     userById: db.prepare('SELECT id, name, email FROM "user" WHERE id = ?'),
     members: db.prepare(
@@ -113,9 +127,13 @@ export function createBoards(db, { boardFileOf, removeFile, closeConnections }) 
 
   const view = (board, user) => {
     const owner = q.userById.get(board.owner_id);
+    const pref = q.pref.get(board.id, user.id);
     return {
       id: board.id,
       name: board.name,
+      // This person's own star and folder for it.
+      starred: !!pref?.starred,
+      folder: pref?.folder ?? null,
       role: roleFor(board, user),
       ownerName: owner?.name ?? '',
       linkAccess: board.link_access,
@@ -208,6 +226,15 @@ export function createBoards(db, { boardFileOf, removeFile, closeConnections }) 
           q.guests.run(body.guestAccess ? 1 : 0, now, id);
           closeConnections(id);
         }
+        // Your own star / folder for this board (anyone who can open it; nobody else sees them).
+        if (body.starred !== undefined || body.folder !== undefined) {
+          needRole(board, user, ['owner', 'editor', 'viewer']);
+          const cur = q.pref.get(id, user.id);
+          const starred = body.starred !== undefined ? (body.starred ? 1 : 0) : (cur?.starred ?? 0);
+          let folder = cur?.folder ?? null;
+          if (body.folder !== undefined) folder = typeof body.folder === 'string' && body.folder.trim() ? body.folder.trim().slice(0, 60) : null;
+          q.setPref.run(id, user.id, starred, folder);
+        }
         return [200, view(q.board.get(id), user)];
       }
       if (method === 'DELETE') {
@@ -216,12 +243,14 @@ export function createBoards(db, { boardFileOf, removeFile, closeConnections }) 
           // Not the owner: just take it out of this person's list.
           q.leave.run(id, user.id);
           q.leaveRecent.run(id, user.id);
+          q.delPref.run(id, user.id);
           closeConnections(id);
           return [200, { deleted: false }];
         }
         q.del.run(id);
         q.delMembers.run(id);
         q.delRecents.run(id);
+        q.delPrefs.run(id);
         closeConnections(id);
         await removeFile(boardFileOf(id));
         return [200, { deleted: true }];
@@ -275,12 +304,12 @@ export function createBoards(db, { boardFileOf, removeFile, closeConnections }) 
 }
 
 /** Read a small JSON request body. */
-export async function readJson(request) {
+export async function readJson(request, max = MAX_BODY) {
   const chunks = [];
   let size = 0;
   for await (const chunk of request) {
     size += chunk.length;
-    if (size > MAX_BODY) throw new HttpError(413, 'Request too large.');
+    if (size > max) throw new HttpError(413, 'Request too large.');
     chunks.push(chunk);
   }
   if (!chunks.length) return {};

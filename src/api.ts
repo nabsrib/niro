@@ -23,6 +23,9 @@ export interface ServerBoard {
   linkAccess: LinkAccess;
   /** Whether guests (no account) may use the link too. */
   guestAccess: boolean;
+  /** Your own star and folder for it (the boards dashboard). */
+  starred?: boolean;
+  folder?: string | null;
   createdAt: number;
   updatedAt: number;
 }
@@ -64,11 +67,29 @@ export const meApi = {
   setColor: (color: string) => api<{ color: string }>('PATCH', '/me', { color }),
 };
 
+/** A saved template as the server keeps it (server/templates.mjs); the page checks its content before use. */
+export interface ServerTemplate {
+  id: string;
+  name: string;
+  createdAt: number;
+  items: unknown[];
+  connectors: unknown[];
+}
+
+/** My templates kept with your account. */
+export const templatesApi = {
+  list: () => api<ServerTemplate[]>('GET', '/templates'),
+  save: (t: ServerTemplate) => api<{ ok: true }>('POST', '/templates', t),
+  rename: (id: string, name: string) => api<{ ok: true }>('PATCH', `/templates/${id}`, { name }),
+  remove: (id: string) => api<{ ok: true }>('DELETE', `/templates/${id}`),
+};
+
 export const boardsApi = {
   list: () => api<ServerBoard[]>('GET', '/boards'),
   get: (id: string) => api<ServerBoard>('GET', `/boards/${id}`),
   create: (id: string, name: string) => api<ServerBoard>('POST', '/boards', { id, name }),
-  update: (id: string, patch: { name?: string; linkAccess?: LinkAccess; guestAccess?: boolean }) => api<ServerBoard>('PATCH', `/boards/${id}`, patch),
+  update: (id: string, patch: { name?: string; linkAccess?: LinkAccess; guestAccess?: boolean; starred?: boolean; folder?: string | null }) =>
+    api<ServerBoard>('PATCH', `/boards/${id}`, patch),
   remove: (id: string) => api<{ deleted: boolean }>('DELETE', `/boards/${id}`),
   members: (id: string) => api<Member[]>('GET', `/boards/${id}/members`),
   invite: (id: string, email: string, role: Role) => api<Member>('POST', `/boards/${id}/members`, { email, role }),

@@ -253,6 +253,11 @@ export const Icons = {
       <path d="M5 6.75h14" strokeWidth="3" />
     </Svg>
   ),
+  folder: () => (
+    <Svg>
+      <path d="M3 6a2 2 0 012-2h4l2 2h8a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
+    </Svg>
+  ),
   detach: () => (
     <Svg>
       <rect x="3" y="9" width="7" height="6" rx="1.5" />

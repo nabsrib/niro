@@ -269,6 +269,10 @@ export interface BoardState {
   setColor(ids: string[], color: string): void;
   /** Change items' style (text options etc.); `patch` gives each item's change. One undo step. */
   restyleItems(ids: string[], patch: (it: Item) => Partial<Item>): void;
+  /** Rename tag `from` to `to` on every item of the board (items that had both keep one). One undo step. */
+  renameTag(from: string, to: string): void;
+  /** Remove tag `tag` from every item of the board. One undo step. */
+  deleteTag(tag: string): void;
   /** Group the items in `ids` (two or more; they leave any group they were in). One undo step. */
   groupItems(ids: string[]): void;
   /** Take the items in `ids` (and the rest of their groups) out of their groups. One undo step. */
@@ -1104,6 +1108,32 @@ export const useBoard = create<BoardState>()((set, get) => ({
       const c = s.connectors[id];
       if (c) s.updateConnector(id, { from: movePoint(c.from, dx, dy), to: movePoint(c.to, dx, dy) });
     }
+    s.updateItems(patches);
+  },
+  renameTag: (from, to) => {
+    const s = get();
+    if (s.readOnly || !to || to === from) return;
+    const patches: Record<string, Partial<Item>> = {};
+    for (const id in s.items) {
+      const tags = s.items[id].tags;
+      if (tags?.includes(from)) patches[id] = { tags: [...new Set(tags.map((t) => (t === from ? to : t)))] };
+    }
+    if (!Object.keys(patches).length) return;
+    s.checkpoint();
+    s.updateItems(patches);
+  },
+  deleteTag: (tag) => {
+    const s = get();
+    if (s.readOnly) return;
+    const patches: Record<string, Partial<Item>> = {};
+    for (const id in s.items) {
+      const tags = s.items[id].tags;
+      if (!tags?.includes(tag)) continue;
+      const next = tags.filter((t) => t !== tag);
+      patches[id] = { tags: next.length ? next : undefined };
+    }
+    if (!Object.keys(patches).length) return;
+    s.checkpoint();
     s.updateItems(patches);
   },
   groupItems: (ids) => {

@@ -49,6 +49,8 @@ export interface VotingState {
   resultsFor: 'everyone' | 'facilitator';
   /** The facilitator shared the results with everyone. */
   shared: boolean;
+  /** The results also show who voted for each item (people are told when the vote starts). */
+  showVoters?: boolean;
   /** Who started it (identity and name): the facilitator. */
   by: string;
   byName: string;
@@ -69,12 +71,14 @@ export interface SharedState {
   voting?: VotingState;
   /** identity → item ids voted for. */
   votes: Record<string, string[]>;
+  /** identity → name, for votes that show who voted (`voter:<identity>` keys). */
+  voters: Record<string, string>;
   private?: PrivateState;
   /** False when no board is open (nothing can be written). */
   bound: boolean;
 }
 
-export const useShared = create<SharedState>(() => ({ votes: {}, bound: false }));
+export const useShared = create<SharedState>(() => ({ votes: {}, voters: {}, bound: false }));
 
 /** Origin for shared writes (not undo steps, not the bridge's business). */
 const SHARED = Symbol('shared');
@@ -82,8 +86,10 @@ let map: Y.Map<unknown> | null = null;
 
 function read(m: Y.Map<unknown>): SharedState {
   const votes: Record<string, string[]> = {};
+  const voters: Record<string, string> = {};
   m.forEach((v, k) => {
     if (k.startsWith('vote:') && Array.isArray(v)) votes[k.slice(5)] = v.filter((x): x is string => typeof x === 'string');
+    else if (k.startsWith('voter:') && typeof v === 'string') voters[k.slice(6)] = v;
   });
   const obj = <T,>(k: string) => {
     const v = m.get(k);
@@ -96,6 +102,7 @@ function read(m: Y.Map<unknown>): SharedState {
     timer: obj<TimerState>('timer'),
     voting: obj<VotingState>('voting'),
     votes,
+    voters,
     private: obj<PrivateState>('private'),
     bound: true,
   };
@@ -123,7 +130,7 @@ export function bindShared(bd: BoardDoc): () => void {
     unsubscribe();
     m.unobserve(onChange);
     if (map === m) map = null;
-    useShared.setState({ votes: {}, bound: false }, true);
+    useShared.setState({ votes: {}, voters: {}, bound: false }, true);
   };
 }
 
@@ -139,9 +146,9 @@ export function setShared(entries: Record<string, unknown>) {
   }, SHARED);
 }
 
-/** Every `vote:` key (to clear them when a vote starts or is closed). */
+/** Every `vote:` and `voter:` key (to clear them when a vote starts or is closed). */
 export function voteKeys(): string[] {
   const m = map;
   if (!m) return [];
-  return [...m.keys()].filter((k) => k.startsWith('vote:'));
+  return [...m.keys()].filter((k) => k.startsWith('vote:') || k.startsWith('voter:'));
 }

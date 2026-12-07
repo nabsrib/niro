@@ -31,6 +31,9 @@ export const useTagFilter = create<{ tags: string[] }>(() => ({ tags: [] }));
 export const toggleTagFilter = (tag: string) =>
   useTagFilter.setState((s) => ({ tags: s.tags.includes(tag) ? s.tags.filter((t) => t !== tag) : [...s.tags, tag] }));
 export const clearTagFilter = () => useTagFilter.setState({ tags: [] });
+/** A tag was renamed (`to`) or deleted (`to` null) board-wide: keep the filter in step. */
+export const retagFilter = (from: string, to: string | null) =>
+  useTagFilter.setState((s) => ({ tags: [...new Set(s.tags.flatMap((t) => (t === from ? (to ? [to] : []) : [t])))] }));
 
 /** Whether an item fades back under the tag filter (frames never do). */
 export const dimmedBy = (filter: string[], it: Pick<Item, 'type' | 'tags'> | undefined) =>

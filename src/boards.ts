@@ -76,6 +76,8 @@ const fromServer = (b: ServerBoard, account: string): BoardMeta => ({
   linkAccess: b.linkAccess,
   guestAccess: b.guestAccess,
   ownerName: b.ownerName,
+  ...(b.starred ? { starred: true } : {}),
+  ...(b.folder ? { folder: b.folder } : {}),
 });
 
 const signedInUser = () => {
@@ -618,6 +620,11 @@ export async function moveLocalBoards(ids: string[], auto = false): Promise<bool
       await ensureOnServer(imageIds(readBoard(bd).items));
       bd.doc.destroy();
     }
+    // Its star and folder go to the account with it.
+    if (meta.starred || meta.folder) {
+      const created = srv;
+      srv = await boardsApi.update(id, { starred: !!meta.starred, folder: meta.folder ?? null }).catch(() => created);
+    }
     await saveIndex(useBoard.getState().boards.map((b) => (b.id === id ? fromServer(srv, user.id) : b)));
     moved++;
   }
@@ -720,6 +727,26 @@ export async function renameBoard(id: string, name: string) {
   }
   const boards = useBoard.getState().boards.map((b) => (b.id === id ? { ...b, name: clean } : b));
   await saveIndex(boards);
+}
+
+/**
+ * Star a board or put it in a folder (the boards dashboard): your own, nobody
+ * else sees it. Boards kept with an account remember it there (every device);
+ * boards in this browser remember it here. `folder: ''` takes it out of its folder.
+ */
+export async function setBoardPrefs(id: string, patch: { starred?: boolean; folder?: string }) {
+  const meta = useBoard.getState().boards.find((b) => b.id === id);
+  if (!meta) return;
+  const folder = patch.folder !== undefined ? patch.folder.trim().slice(0, 60) : meta.folder;
+  const next: BoardMeta = { ...meta, starred: (patch.starred ?? meta.starred) || undefined, folder: folder || undefined };
+  await saveIndex(useBoard.getState().boards.map((b) => (b.id === id ? next : b)));
+  if (meta.role) {
+    try {
+      await boardsApi.update(id, { ...(patch.starred !== undefined ? { starred: patch.starred } : {}), ...(patch.folder !== undefined ? { folder: folder || null } : {}) });
+    } catch (err) {
+      notice(`Saved in this browser only for now: ${errorText(err)}`, 'error');
+    }
+  }
 }
 
 /** Copy a board (content and camera) under a new name and open the copy (yours, on the server when signed in). */

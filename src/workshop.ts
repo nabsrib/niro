@@ -93,6 +93,8 @@ export interface VoteSetup {
   /** Minutes until voting ends by itself; 0 = the facilitator ends it. */
   minutes: number;
   resultsFor: 'everyone' | 'facilitator';
+  /** Show who voted for each item in the results. */
+  showVoters: boolean;
 }
 
 const clearVotes = () => Object.fromEntries(voteKeys().map((k) => [k, undefined]));
@@ -138,6 +140,7 @@ export function startVoting(setup: VoteSetup): boolean {
     endsAt: setup.minutes > 0 ? Date.now() + setup.minutes * 60_000 : null,
     resultsFor: setup.resultsFor,
     shared: false,
+    ...(setup.showVoters ? { showVoters: true } : {}),
     by: myIdentity(),
     byName: myName(),
     open: true,
@@ -186,7 +189,9 @@ export const myVotes = () => useShared.getState().votes[myIdentity()] ?? [];
 function saveMyVotes(ids: string[]) {
   const s = useBoard.getState();
   if (!s.readOnly) {
-    setShared({ [`vote:${myIdentity()}`]: ids });
+    // In a vote that shows who voted, this person's name goes with their votes.
+    const named = useShared.getState().voting?.showVoters;
+    setShared({ [`vote:${myIdentity()}`]: ids, ...(named ? { [`voter:${myIdentity()}`]: myName().replace(/ \(guest\)$/, '').slice(0, 60) } : {}) });
     return;
   }
   if (!s.boardId) return;
@@ -227,6 +232,23 @@ export function voteTotals(votes: Record<string, string[]>, who?: string): Map<s
     for (const id of ids) out.set(id, (out.get(id) ?? 0) + 1);
   }
   return out;
+}
+
+/**
+ * Who voted for each item (results with names): item id → "Ann ×2, Ben". People
+ * whose name isn't known show as "Someone".
+ */
+export function votersByItem(votes: Record<string, string[]>, voters: Record<string, string>): Map<string, string> {
+  const per = new Map<string, Map<string, number>>();
+  for (const [person, ids] of Object.entries(votes)) {
+    const name = voters[person] || 'Someone';
+    for (const id of ids) {
+      const m = per.get(id) ?? new Map<string, number>();
+      m.set(name, (m.get(name) ?? 0) + 1);
+      per.set(id, m);
+    }
+  }
+  return new Map([...per].map(([id, m]) => [id, [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([n, c]) => (c > 1 ? `${n} ×${c}` : n)).join(', ')]));
 }
 
 /** How far along a vote is: people who voted, and those who used all their votes. */

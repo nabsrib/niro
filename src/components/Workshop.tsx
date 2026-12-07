@@ -32,6 +32,7 @@ import {
   timerMuted,
   voteProgress,
   voteTotals,
+  votersByItem,
 } from '../workshop';
 
 /** Whether the workshop panel (toolbar button) is open. */
@@ -221,6 +222,7 @@ function VoteSetupForm() {
   const [repeat, setRepeat] = useState(false);
   const [minutes, setMinutes] = useState(3);
   const [resultsFor, setResultsFor] = useState<'everyone' | 'facilitator'>('everyone');
+  const [showVoters, setShowVoters] = useState(false);
   const close = () => useVoteSetup.setState({ open: false });
 
   useEffect(() => {
@@ -234,7 +236,7 @@ function VoteSetupForm() {
   }, []);
 
   const start = () => {
-    if (startVoting({ title, scope, perPerson, repeat, minutes, resultsFor })) close();
+    if (startVoting({ title, scope, perPerson, repeat, minutes, resultsFor, showVoters })) close();
   };
 
   return (
@@ -303,9 +305,21 @@ function VoteSetupForm() {
             </button>
           </div>
         </div>
+        <div className="export-dialog__row">
+          <span className="export-dialog__label">Names</span>
+          <div className="segmented">
+            <button className={!showVoters ? 'is-active' : ''} aria-pressed={!showVoters} onClick={() => setShowVoters(false)}>
+              Anonymous
+            </button>
+            <button className={showVoters ? 'is-active' : ''} aria-pressed={showVoters} onClick={() => setShowVoters(true)}>
+              Show who voted
+            </button>
+          </div>
+        </div>
         <p className="export-dialog__help">
           Everyone on the board gets a notice. Votes stay hidden until the vote ends; then the results show
-          {resultsFor === 'everyone' ? ' to everyone.' : ' to you, and you choose when to share them.'}
+          {resultsFor === 'everyone' ? ' to everyone' : ' to you, and you choose when to share them'}
+          {showVoters ? ', with the names of who voted for what (people are told before they vote).' : '. Nobody sees who voted for what.'}
         </p>
         <div className="export-dialog__footer">
           <button className="btn" onClick={close}>
@@ -470,6 +484,7 @@ function VoteNotice({ voting, onDone }: { voting: VotingState; onDone: () => voi
         You have {voting.perPerson} {voting.perPerson === 1 ? 'vote' : 'votes'}
         {voting.perItem > 1 ? ' (several on one item allowed)' : ' (one per item)'}. Click {SCOPE_TEXT[voting.scope]} to vote (Shift+click takes
         a vote back), or use + and − in the voting box on the right. Your votes stay hidden until the vote ends.
+        {voting.showVoters ? ' Then the results show who voted for what, by name.' : ' Nobody sees who voted for what.'}
       </p>
       <button className="btn btn--primary" onClick={onDone}>
         Start voting
@@ -648,6 +663,8 @@ function VoteResults({ voting, votes }: { voting: VotingState; votes: Record<str
   );
   const run = canControl(voting.by);
   const { voted } = voteProgress(votes, voting.perPerson);
+  const voterNames = useShared((s) => s.voters);
+  const who = useMemo(() => (voting.showVoters ? votersByItem(votes, voterNames) : null), [voting.showVoters, votes, voterNames]);
   return (
     <div className="vote-results" data-ui>
       <div className="export-dialog__header">
@@ -672,6 +689,7 @@ function VoteResults({ voting, votes }: { voting: VotingState; votes: Record<str
                 <span className="vote-results__label">{label}</span>
                 <strong>{n}</strong>
               </button>
+              {who?.get(id) && <span className="vote-results__voters">{who.get(id)}</span>}
             </li>
           );
         })}

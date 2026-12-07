@@ -62,6 +62,7 @@ function Dialog() {
   const [tab, setTab] = useState<Tab>('all');
   const mine = useMyTemplates((s) => s.list);
   const loaded = useMyTemplates((s) => s.loaded);
+  const source = useMyTemplates((s) => s.source);
   const hasSelection = useBoard((s) => s.selected.length > 0);
 
   useEffect(() => {
@@ -113,7 +114,10 @@ function Dialog() {
             {tab === 'mine' ? (
               <>
                 <div className="templates-dialog__bar">
-                  <span className="templates-dialog__help">Saved in this browser. Select items on the board, then save them here.</span>
+                  <span className="templates-dialog__help">
+                    {source === 'account' ? 'Kept with your account (on every device you sign in on).' : 'Saved in this browser (sign in to keep them with your account).'}{' '}
+                    Select items on the board, then save them here.
+                  </span>
                   <button
                     className="btn"
                     disabled={!hasSelection}
