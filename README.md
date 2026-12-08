@@ -27,6 +27,10 @@
   <a href="#roadmap">Roadmap</a>
 </p>
 
+<p align="center">
+  <img src="docs/images/board-overview.png" alt="A niro board with a flowchart, a mind map and a sequence diagram" width="800">
+</p>
+
 ---
 
 ## Table of contents
@@ -80,6 +84,10 @@ small optional server adds what makes a whiteboard a team tool:
   a topic for every part of the board (what it is for, how to use it step by step, and a "Try it" button), with a
   topic finder; and **Shortcuts**, every keyboard shortcut (shows Cmd / Option on a Mac).
 
+| More tools: every tool, with search and pins | Help: a guide for every part of the board |
+|---|---|
+| <img src="docs/images/more-tools.png" alt="The More tools list with tool names, keys and pins" width="400"> | <img src="docs/images/help-guide.png" alt="The help panel's guide topics" width="400"> |
+
 ### Items and content
 
 - **Sticky notes and text** (N, T): click to place, or drag to size. **Sticky notes from a list**: paste several
@@ -112,6 +120,11 @@ small optional server adds what makes a whiteboard a team tool:
   (Ctrl+Enter), resolve / reopen or delete; drag a pin to move it. Pins keep their size at any zoom and move
   with their frame. Viewers can read comments. Type **@** to mention someone: they get a notice and a red dot on
   the pin until they open it.
+
+<p align="center">
+  <img src="docs/images/icon-library.png" alt="The icon library with its search box and categories" width="640"><br>
+  <em>The icon library (W): search, categories and recently used icons.</em>
+</p>
 
 ### Shapes, diagrams and templates
 
@@ -154,6 +167,16 @@ small optional server adds what makes a whiteboard a team tool:
   template" in their toolbar; rename and delete in the gallery. Signed in, they are kept with your account (on
   every device; templates saved in the browser before signing in move there); signed out or as a guest, in this
   browser.
+
+| Shapes (R) | Sequence diagram |
+|---|---|
+| <img src="docs/images/shapes.png" alt="The shapes flyout next to the toolbar" width="400"> | <img src="docs/images/sequence-diagram.png" alt="A sequence diagram with numbered messages and an alt fragment" width="400"> |
+| **ER diagram (database tables)** | **Kanban board** |
+| <img src="docs/images/er-diagram.png" alt="Four database tables joined by crow's-foot relations" width="400"> | <img src="docs/images/kanban-board.png" alt="To do, Doing and Done columns with cards" width="400"> |
+| **Mind map** | **A mind map from the keyboard: M, then Tab and Enter** |
+| <img src="docs/images/mind-map.png" alt="A mind map with colored branches on both sides" width="400"> | <img src="docs/images/mind-map-keys.gif" alt="Building a mind map with Tab and Enter" width="400"> |
+| **Templates gallery (Shift+T)** | **Pick a template, then click where it should go** |
+| <img src="docs/images/templates-gallery.png" alt="The templates gallery with its categories" width="400"> | <img src="docs/images/place-template.gif" alt="A template's preview follows the mouse and is placed with a click" width="400"> |
 
 ### Selecting and arranging
 
