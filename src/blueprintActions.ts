@@ -1,6 +1,8 @@
 import { create } from 'zustand';
-import { useBoard } from './store';
-import { readBlueprint, type ReadResult } from './blueprint';
+import { collect, useBoard } from './store';
+import { looksLikeBlueprint, readBlueprint, type ReadResult } from './blueprint';
+import { contentToBlueprint } from './blueprintExport';
+import { looksLikeMermaid, readMermaid } from './mermaid';
 import { buildBlueprint } from './blueprintBuild';
 import { blueprintPrompt } from './blueprintPrompt';
 import { insertTemplate } from './templateActions';
@@ -25,9 +27,42 @@ export interface BlueprintResult extends ReadResult {
   content: BoardContent | null;
 }
 
+/** Read a blueprint, or Mermaid text (turned into a blueprint first, then checked the same way). */
+function readAny(text: string): ReadResult {
+  if (!looksLikeMermaid(text)) return readBlueprint(text);
+  const m = readMermaid(text);
+  if (!m.data) return { blueprint: null, problems: m.problems };
+  const r = readBlueprint(JSON.stringify(m.data));
+  return { blueprint: r.blueprint, problems: [...m.problems, ...r.problems] };
+}
+
+/** Whether pasted text is something Blueprint can build: a niro blueprint or a Mermaid diagram. */
+export const isBlueprintText = (text: string) => looksLikeBlueprint(text) || looksLikeMermaid(text);
+
+/**
+ * Copy what is selected as a blueprint (with a line telling the AI what it is),
+ * to paste into an AI chat and ask for changes; the answer is pasted back like
+ * any blueprint.
+ */
+export async function copySelectionAsBlueprint() {
+  const s = useBoard.getState();
+  const clip = collect(s, s.selected);
+  if (!clip.items.length) return notice('Select what you want to copy as a blueprint first.', 'error');
+  const { blueprint, leftOut } = contentToBlueprint(clip.items, clip.connectors);
+  if (!blueprint) return notice('Nothing in the selection can be written as a blueprint (images, drawings and comments can’t).', 'error');
+  const message =
+    'Here is my current niro board as a blueprint. Change it as I ask next, and answer with the whole new blueprint.\n\n```json\n' +
+    JSON.stringify(blueprint, null, 2) +
+    '\n```';
+  await copyText(
+    message,
+    `Copied as a blueprint${leftOut ? ` (${leftOut} ${leftOut === 1 ? 'item has' : 'items have'} no blueprint form and ${leftOut === 1 ? 'was' : 'were'} left out)` : ''}. Paste it into your AI chat.`,
+  );
+}
+
 /** Read blueprint text and build its board content (nothing is added to the board yet). */
 export function tryBlueprint(text: string): BlueprintResult {
-  const r = readBlueprint(text);
+  const r = readAny(text);
   if (!r.blueprint) return { ...r, content: null };
   try {
     const content = buildBlueprint(r.blueprint);

@@ -25,6 +25,9 @@ Every block may have a "title". Block types:
 - sequence: who calls whom, in time order (top to bottom).
   { "type": "sequence", "numbered": true, "participants": [ { "id": "u", "name": "User", "kind": "actor" } ], "messages": [ { "from": "u", "to": "s", "text": "Log in", "kind": "call" } ] }
   participant kind: actor, box, database. message kind: call, async, reply. "from" and "to" may be the same participant.
+  To show a condition or a loop, put a fragment in "messages" in place of the messages it surrounds:
+  { "fragment": "alt", "sections": [ { "condition": "valid password", "messages": [ ... ] }, { "condition": "wrong password", "messages": [ ... ] } ] }
+  fragment: alt (if / else: one section per case), opt (one optional section), loop, par, break, critical.
 
 - mindmap: one topic with branches.   orgchart: the same shape, drawn top-down (who reports to whom).
   { "type": "mindmap", "root": { "text": "Topic", "children": [ { "text": "Idea", "children": [] } ] } }

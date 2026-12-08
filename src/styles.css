@@ -5246,3 +5246,14 @@ button.more-tools__side:hover { color: var(--ink); background: #e4e4ea; }
   margin-right: auto;
   color: var(--muted);
 }
+
+.blueprint__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 16px 0;
+}
+
+.blueprint__bar .btn { height: 28px; padding: 0 10px; }
+.blueprint__stale { color: var(--muted); font-size: 12px; }

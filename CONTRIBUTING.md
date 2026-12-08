@@ -58,7 +58,8 @@ Read [How it works](README.md#how-it-works) in the README. These rules matter in
    (`src/blueprint.ts`). When you add a new item type or module, also:
    - give it a block in `src/blueprint.ts` (or add it to an existing block) so the reader accepts it,
    - teach `src/blueprintBuild.ts` to build it (the AI never gives positions: niro lays it out),
-   - describe it in the niro prompt (`src/blueprintPrompt.ts`), and
+   - describe it in the niro prompt (`src/blueprintPrompt.ts`),
+   - write it back in `src/blueprintExport.ts` ("Copy as blueprint"), and
    - save `docs/niro-blueprint-prompt.md` again (Blueprint dialog → "Download as a file").
 
    If a new thing really makes no sense for an AI to create, say so in the pull request.

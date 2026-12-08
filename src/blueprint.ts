@@ -1,4 +1,4 @@
-import type { LifelineHead, MessageKind, ShapeKind, TaskStatus } from './types';
+import type { FragmentOp, LifelineHead, MessageKind, ShapeKind, TaskStatus } from './types';
 import { ICONS, iconDef, searchIcons } from './iconLibrary';
 
 /**
@@ -94,6 +94,19 @@ export interface BpTree {
   text: string;
   children: BpTree[];
 }
+/**
+ * A sequence fragment: the box around messages `start`..`end` (indexes into the
+ * block's `messages`), with its sections (each a condition and its first message).
+ */
+export interface BpFragment {
+  op: FragmentOp;
+  start: number;
+  end: number;
+  sections: { guard: string; start: number }[];
+}
+/** Fragment words an AI (or Mermaid) may use. */
+const FRAGMENT_WORDS: Record<string, FragmentOp> = { alt: 'alt', opt: 'opt', loop: 'loop', par: 'par', break: 'break', critical: 'critical', else: 'alt', optional: 'opt', parallel: 'par' };
+
 export type ClassRelation = 'inherits' | 'owns' | 'has' | 'uses' | 'association';
 export type ErRelation = 'one-to-one' | 'one-to-many' | 'many-to-one' | 'many-to-many';
 export interface BpCard {
@@ -110,6 +123,8 @@ export type BpBlock = { title?: string } & (
       numbered: boolean;
       participants: { id: string; name: string; kind: LifelineHead }[];
       messages: { from: string; to: string; text: string; kind: MessageKind }[];
+      /** Boxes around runs of messages (alt, loop…). */
+      fragments: BpFragment[];
     }
   | { type: 'mindmap' | 'orgchart'; root: BpTree }
   | {
@@ -190,7 +205,8 @@ function extractJson(source: string): string | null {
 export function looksLikeBlueprint(source: string): boolean {
   if (source.length > 400_000 || !source.includes('"blocks"')) return false;
   const t = source.trimStart();
-  return (t.startsWith('{') || t.startsWith('```')) && /"type"\s*:/.test(source);
+  // Also with words around the code block (an AI's whole answer, or niro's own "Copy as blueprint").
+  return (t.startsWith('{') || t.startsWith('```') || /"niro"\s*:/.test(source)) && /"type"\s*:/.test(source);
 }
 
 export interface ReadResult {
@@ -305,17 +321,36 @@ function readBlock(type: BpBlock['type'], raw: Raw, where: string, problems: str
       });
       const names = participants.map((p) => p.name);
       const messages: { from: string; to: string; text: string; kind: MessageKind }[] = [];
-      for (const m of cut(raw.messages as unknown[], BP_LIMITS.edges, 'messages')) {
-        const from = resolve(m.from, ids, names);
-        const to = resolve(m.to, ids, names);
-        if (!from || !to) {
-          problems.push(`${where}: message ${text(m.from, 30)} → ${text(m.to, 30)} names a participant that doesn't exist: skipped.`);
-          continue;
+      const fragments: BpFragment[] = [];
+      // Messages may be grouped in fragments (alt, loop…), each with sections of messages; they are
+      // read into one flat list, with each fragment remembering which messages it surrounds.
+      const walk = (items: unknown[], depth: number) => {
+        for (const m of items) {
+          if (!isObj(m) || messages.length >= BP_LIMITS.edges) continue;
+          const op = FRAGMENT_WORDS[word(m.fragment ?? m.operator ?? (Array.isArray(m.sections) ? m.type : ''))];
+          if (Array.isArray(m.sections)) {
+            const start = messages.length;
+            const sections: BpFragment['sections'] = [];
+            for (const s of list(m.sections, 8).filter(isObj)) {
+              const at = messages.length;
+              if (depth < 4) walk(list(s.messages, BP_LIMITS.edges), depth + 1);
+              if (messages.length > at) sections.push({ guard: text(s.condition ?? s.guard ?? s.text ?? s.title, 80), start: at });
+            }
+            if (messages.length > start) fragments.push({ op: op ?? 'alt', start, end: messages.length - 1, sections });
+            continue;
+          }
+          const from = resolve(m.from, ids, names);
+          const to = resolve(m.to, ids, names);
+          if (!from || !to) {
+            problems.push(`${where}: message ${text(m.from, 30)} → ${text(m.to, 30)} names a participant that doesn't exist: skipped.`);
+            continue;
+          }
+          const kind = word(m.kind ?? m.type);
+          messages.push({ from, to, text: text(m.text ?? m.label, 120), kind: kind === 'reply' || kind === 'return' || kind === 'response' ? 'reply' : kind === 'async' ? 'async' : 'call' });
         }
-        const kind = word(m.kind ?? m.type);
-        messages.push({ from, to, text: text(m.text ?? m.label, 120), kind: kind === 'reply' || kind === 'return' || kind === 'response' ? 'reply' : kind === 'async' ? 'async' : 'call' });
-      }
-      return { type, participants, messages, numbered: raw.numbered === true };
+      };
+      walk(list(raw.messages, BP_LIMITS.edges * 2), 0);
+      return { type, participants, messages, fragments, numbered: raw.numbered === true };
     }
     case 'mindmap':
     case 'orgchart': {

@@ -1,9 +1,18 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useBoard } from '../store';
 import { collectExport, contentToSvg } from '../exportImage';
 import { measureText } from '../exportActions';
 import type { BoardContent } from '../boardFile';
-import { closeBlueprint, copyPrompt, copyText, downloadPrompt, problemsForAi, tryBlueprint, useBlueprint } from '../blueprintActions';
+import {
+  closeBlueprint,
+  copyPrompt,
+  copySelectionAsBlueprint,
+  copyText,
+  downloadPrompt,
+  problemsForAi,
+  tryBlueprint,
+  useBlueprint,
+} from '../blueprintActions';
 import { BLUEPRINT_EXAMPLE } from '../blueprintPrompt';
 import { insertTemplate } from '../templateActions';
 
@@ -38,9 +47,25 @@ export function BlueprintDialog() {
 function Dialog() {
   const text = useBlueprint((s) => s.text);
   const readOnly = useBoard((s) => s.readOnly);
-  const result = useMemo(() => (text.trim() ? tryBlueprint(text) : null), [text]);
+  const hasSelection = useBoard((s) => s.selected.length > 0);
+  // The text the preview shows. It follows the box a moment after typing stops, at once after a
+  // paste, and whenever "Update preview" is clicked (`tick` redraws even when the text is the same).
+  const [shown, setShown] = useState(text);
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const t = window.setTimeout(() => setShown(text), 350);
+    return () => window.clearTimeout(t);
+  }, [text]);
+  const result = useMemo(() => (shown.trim() ? tryBlueprint(shown) : null), [shown, tick]);
   const picture = useMemo(() => (result?.content ? preview(result.content) : null), [result]);
+  const stale = shown !== text;
   const setText = (t: string) => useBlueprint.setState({ text: t });
+  /** Put new text in the box and show its preview right away. */
+  const replace = (t: string) => {
+    setText(t);
+    setShown(t);
+    setTick((n) => n + 1);
+  };
 
   // Esc closes the dialog.
   useEffect(() => {
@@ -85,13 +110,38 @@ function Dialog() {
         <textarea
           className="blueprint__text"
           value={text}
-          placeholder={'Paste the AI’s answer here (it starts with { "niro": 1, … }).'}
+          placeholder={'Paste the AI’s answer here: a niro blueprint ({ "niro": 1, … }) or Mermaid text (flowchart TD …).'}
           aria-label="Blueprint text"
           spellCheck={false}
           autoFocus
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => e.stopPropagation()}
+          // A pasted answer replaces what was in the box (pasting a second answer after the first
+          // would leave niro reading the first one).
+          onPaste={(e) => {
+            const pasted = e.clipboardData.getData('text/plain');
+            if (!pasted.trim()) return;
+            e.preventDefault();
+            replace(pasted);
+          }}
         />
+        <div className="blueprint__bar">
+          <button className="btn" onClick={() => replace(text)} title="Read the text in the box again and redraw the preview">
+            Update preview
+          </button>
+          <button className="btn" disabled={!text} onClick={() => replace('')} title="Empty the box">
+            Clear
+          </button>
+          <button
+            className="btn"
+            disabled={!hasSelection}
+            title={hasSelection ? 'Copy what is selected on the board as a blueprint, to paste into your AI chat and ask for changes' : 'Select something on the board first'}
+            onClick={() => void copySelectionAsBlueprint()}
+          >
+            Copy the selection as a blueprint
+          </button>
+          {stale && <span className="blueprint__stale">Updating…</span>}
+        </div>
         <div className="blueprint__preview">
           {picture ? (
             <img src={picture} alt="Preview of the blueprint" draggable={false} />
@@ -99,7 +149,7 @@ function Dialog() {
             <span className="blueprint__empty">
               {result ? 'This text can’t be used as a blueprint yet (see below).' : 'The preview shows here.'}{' '}
               {!text.trim() && (
-                <button className="link-btn" onClick={() => setText(BLUEPRINT_EXAMPLE)}>
+                <button className="link-btn" onClick={() => replace(BLUEPRINT_EXAMPLE)}>
                   Try an example
                 </button>
               )}

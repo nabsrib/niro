@@ -166,6 +166,11 @@ small optional server adds what makes a whiteboard a team tool:
 - The AI only describes what exists and what connects (no positions); niro decides shapes, sizes and places.
   If the AI's answer has mistakes, niro builds what it can, lists what it fixed or skipped, and gives you a
   message to paste back to the AI. No API key and no server needed.
+- **Mermaid** text is read the same way (flowchart / graph, sequenceDiagram, mindmap, classDiagram, erDiagram),
+  so an AI answer in Mermaid can be pasted even without the niro prompt. Sequence diagrams keep their `alt` /
+  `opt` / `loop` / `par` boxes with their conditions.
+- **Copy as blueprint** (right-click a selection, or the button in the Blueprint box) writes what is on the board
+  as a blueprint, so you can paste it into your AI chat, ask for a change and paste the new version back.
 
 ### Selecting and arranging
 
@@ -514,7 +519,8 @@ niro/
 - `src/blueprint.ts`: niro Blueprint (the format an AI writes, the forgiving reader; pure);
   `src/blueprintLayout.ts`: layered layout for boxes and arrows (pure); `src/blueprintBuild.ts`: blueprint →
   items (pure); `src/blueprintPrompt.ts`: the niro prompt, generated from the reader's lists;
-  `src/blueprintActions.ts`, `src/components/BlueprintDialog.tsx`: paste, preview, place;
+  `src/mermaid.ts`: Mermaid text → blueprint (pure); `src/blueprintExport.ts`: board items → blueprint (pure);
+  `src/blueprintActions.ts`, `src/components/BlueprintDialog.tsx`: paste, preview, place, copy as blueprint;
   `docs/niro-blueprint-prompt.md`: the prompt as a file
 - `src/iconLibrary.ts`: the icons (line drawings, categories, search; pure); `src/iconActions.ts`: placing / swapping icons;
   `src/components/IconPanel.tsx`: the icon library panel
@@ -606,7 +612,8 @@ niro/
   board members, rename / delete tags board-wide, votes that show who voted
 - [x] Phone / tablet touch: pinch zoom, one-finger pan, long-press menu, bigger handles, phone layout
 - [x] niro Blueprint, round 1: boards from your own AI's text (prompt, reader, layout, builder, paste and preview)
-- [ ] niro Blueprint, round 2: Mermaid text, and "Copy as blueprint" to let an AI change an existing diagram
+- [x] niro Blueprint, round 2: Mermaid text, and "Copy as blueprint" to let an AI change an existing diagram
+- [ ] niro Blueprint, later: a prompt box inside niro (needs an API key), and MCP once niro is online
 - [ ] Board history as commits: save a version with a message, look back, compare, restore or copy
 - [ ] HTTPS and a production setup, before putting niro on the internet
 - [ ] Level of detail when zoomed far out, and a spatial index for 50k+ items

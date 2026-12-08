@@ -123,11 +123,18 @@ function boxes(block: Extract<BpBlock, { type: 'flowchart' | 'architecture' }>):
 function sequence(block: Extract<BpBlock, { type: 'sequence' }>): Part {
   const first = Math.max(...block.participants.map((p) => headHeight({ head: p.kind, fontSize: 16, w: 140 }))) + 34;
   const step = 46;
-  // A message to the same participant takes a little more room.
+  const frags = block.fragments;
+  // A message to the same participant takes a little more room; so do the top of a fragment (its
+  // tag and first condition), a new section (its dashed line and condition) and a fragment's end.
   let y = first;
-  const rows = block.messages.map((m) => {
+  const rows = block.messages.map((m, i) => {
+    for (const f of frags) {
+      if (f.start === i) y += 46;
+      else if (f.sections.some((s, k) => k > 0 && s.start === i)) y += 42;
+    }
     const row = { y, self: m.from === m.to };
     y += row.self ? step + 30 : step;
+    y += frags.filter((f) => f.end === i).length * 18;
     return row;
   });
   const h = y + 30;
@@ -137,6 +144,29 @@ function sequence(block: Extract<BpBlock, { type: 'sequence' }>): Part {
     ids.set(p.id, it.id);
     return it;
   });
+  // Fragments: a box around their messages, as wide as the lifelines those messages touch (a
+  // fragment inside another is a little narrower), with a dashed line above each later section.
+  const lineOf = new Map(block.participants.map((p, i) => [p.id, i * 220 + 70]));
+  for (const f of frags) {
+    const inside = block.messages.slice(f.start, f.end + 1);
+    const xs = inside.flatMap((m) => [lineOf.get(m.from)!, lineOf.get(m.to)!]);
+    const depth = frags.filter((g) => g !== f && g.start <= f.start && g.end >= f.end).length;
+    const pad = Math.max(60 - depth * 14, 24);
+    const x1 = Math.min(...xs) - pad;
+    const x2 = Math.max(...xs) + pad + (inside.some((m) => m.from === m.to) ? 50 : 0);
+    // Room above the first message for the tag and condition, clear of the message's own text.
+    const top = rows[f.start].y - 46;
+    const last = rows[f.end];
+    const bottom = last.y + (last.self ? 28 : 0) + 22;
+    const height = bottom - top;
+    items.push(
+      make('fragment', x1, top, x2 - x1, height, {
+        operator: f.op,
+        text: f.sections.map((s) => s.guard).join('\n'),
+        ...(f.sections.length > 1 ? { dividers: f.sections.slice(1).map((s) => (rows[s.start].y - 42 - top) / height) } : {}),
+      }),
+    );
+  }
   const connectors = block.messages.map((m, i) =>
     link(
       { kind: 'item', itemId: ids.get(m.from)!, side: null, at: rows[i].y },
