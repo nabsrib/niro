@@ -195,6 +195,15 @@ small optional server adds what makes a whiteboard a team tool:
 - **Copy as blueprint** (right-click a selection, or the button in the Blueprint box) writes what is on the board
   as a blueprint, so you can paste it into your AI chat, ask for a change and paste the new version back.
 
+| The Blueprint box: paste the AI's answer, see the preview | Paste, preview, click to place |
+|---|---|
+| <img src="docs/images/blueprint-dialog.png" alt="The Blueprint box with a blueprint's text and its preview" width="400"> | <img src="docs/images/blueprint-paste-place.gif" alt="A blueprint is pasted, previewed and placed on the board" width="400"> |
+
+<p align="center">
+  <img src="docs/images/blueprint-tasks-table.png" alt="Kanban columns with task cards and a table, built from a blueprint" width="640"><br>
+  <em>Built from one blueprint: real, editable task cards in kanban columns and a table.</em>
+</p>
+
 ### Selecting and arranging
 
 - **Select and arrange**: click, Shift-click and marquee selection, move, 8-handle resize (sticky notes and
@@ -362,6 +371,11 @@ Without the server, niro keeps working on its own (the top bar shows "Offline" f
 > the internet needs HTTPS first (on the roadmap).
 
 ## Using niro on your phone or another computer
+
+<p align="center">
+  <img src="docs/images/phone-layout.jpg" alt="niro on a phone: the toolbar along the bottom" width="260"><br>
+  <em>On a phone the toolbar sits along the bottom.</em>
+</p>
 
 Devices on the same Wi-Fi can use niro running on your computer:
 
