@@ -6,6 +6,8 @@ import { IMAGE_TYPES, MAX_IMAGE_BYTES, ensureOnServer, newAssetId, saveAsset } f
 import { addLinkCard, normalizeUrl } from './links';
 import { addStickiesFromText, isList } from './bulkAdd';
 import { parseGrid } from './tables';
+import { looksLikeBlueprint } from './blueprint';
+import { pasteBlueprint } from './blueprintActions';
 import { addTableFromGrid, pasteIntoTable } from './tableActions';
 
 /**
@@ -164,8 +166,12 @@ export function onPasteEvent(e: ClipboardEvent) {
   const fromNiro = !files.length && lastCopyText !== null && pasted === lastCopyText.trim();
   // Cells copied from a spreadsheet (tab-separated): a table.
   const grid = files.length || link || fromNiro ? null : parseGrid(pasted);
-  // Picked cells of a table: the text goes into them.
-  if (!files.length && pasted && !fromNiro && pasteIntoTable(pasted)) {
+  // A niro blueprint (text an AI wrote, see blueprint.ts): build it and place it.
+  if (!files.length && looksLikeBlueprint(pasted)) {
+    e.preventDefault();
+    pasteBlueprint(pasted);
+  } else if (!files.length && pasted && !fromNiro && pasteIntoTable(pasted)) {
+    // Picked cells of a table: the text goes into them.
     e.preventDefault();
   } else if (fromNiro) {
     e.preventDefault();

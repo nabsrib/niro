@@ -253,6 +253,12 @@ export const Icons = {
       <path d="M5 6.75h14" strokeWidth="3" />
     </Svg>
   ),
+  blueprint: () => (
+    <Svg>
+      <path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z" />
+      <path d="M18.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8zM4 17h7M4 20.5h10" />
+    </Svg>
+  ),
   folder: () => (
     <Svg>
       <path d="M3 6a2 2 0 012-2h4l2 2h8a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2z" />

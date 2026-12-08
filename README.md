@@ -155,6 +155,18 @@ small optional server adds what makes a whiteboard a team tool:
   every device; templates saved in the browser before signing in move there); signed out or as a guest, in this
   browser.
 
+### Blueprint: boards from your AI
+
+- **niro Blueprint** (More tools, Shift+B, or paste on the board): use the AI you already have (Claude,
+  ChatGPT, Gemini…) to make boards. Copy the **niro prompt** into your AI chat once (also available as a
+  file: [`docs/niro-blueprint-prompt.md`](docs/niro-blueprint-prompt.md)), ask for what you need in your own
+  words, and paste its answer onto the board. niro builds real, editable items and lays them out itself:
+  flowcharts, architecture diagrams with icons, sequence diagrams, mind maps, org charts, UML class and
+  database diagrams, sticky notes, kanban columns with task cards, tables and headings; several in one answer.
+- The AI only describes what exists and what connects (no positions); niro decides shapes, sizes and places.
+  If the AI's answer has mistakes, niro builds what it can, lists what it fixed or skipped, and gives you a
+  message to paste back to the AI. No API key and no server needed.
+
 ### Selecting and arranging
 
 - **Select and arrange**: click, Shift-click and marquee selection, move, 8-handle resize (sticky notes and
@@ -375,6 +387,7 @@ sheets above it, and the selection's toolbar sits under the top bar.
 | Q | Lifeline (sequence diagram); drag from its dashed line to another lifeline for a message |
 | W | Icon library |
 | Shift+T | Templates gallery |
+| Shift+B | Blueprint: build a board from AI text (or just paste the text on the board) |
 | M | Mind map (from the selected shape, or a new one) |
 | Tab / Enter / Shift+Enter (in a mind map node) | Add a child / a sibling / a new line |
 | Tab, Enter, Shift+Enter (typing in a table cell) | Next cell (adds a row at the end) / cell below / new line |
@@ -498,6 +511,11 @@ niro/
 - `src/sequence.ts`: sequence diagrams (lifeline heads, pinned message ends, activation bars, message numbers,
   fragment sections; pure); `src/components/SequenceItems.tsx`: lifelines and fragments on the board and their
   toolbar parts (message kind / numbering, lifeline head / activation bar, fragment operator / sections)
+- `src/blueprint.ts`: niro Blueprint (the format an AI writes, the forgiving reader; pure);
+  `src/blueprintLayout.ts`: layered layout for boxes and arrows (pure); `src/blueprintBuild.ts`: blueprint →
+  items (pure); `src/blueprintPrompt.ts`: the niro prompt, generated from the reader's lists;
+  `src/blueprintActions.ts`, `src/components/BlueprintDialog.tsx`: paste, preview, place;
+  `docs/niro-blueprint-prompt.md`: the prompt as a file
 - `src/iconLibrary.ts`: the icons (line drawings, categories, search; pure); `src/iconActions.ts`: placing / swapping icons;
   `src/components/IconPanel.tsx`: the icon library panel
 - `src/codeHighlight.ts`: code colors (pure); `src/tags.ts`: tags, colors, tag filter; `src/mentions.ts`: @mentions (pure + seen list)
@@ -587,6 +605,8 @@ niro/
 - [x] Account and organising extras: My templates with the account, board stars and folders, assignees from
   board members, rename / delete tags board-wide, votes that show who voted
 - [x] Phone / tablet touch: pinch zoom, one-finger pan, long-press menu, bigger handles, phone layout
+- [x] niro Blueprint, round 1: boards from your own AI's text (prompt, reader, layout, builder, paste and preview)
+- [ ] niro Blueprint, round 2: Mermaid text, and "Copy as blueprint" to let an AI change an existing diagram
 - [ ] Board history as commits: save a version with a message, look back, compare, restore or copy
 - [ ] HTTPS and a production setup, before putting niro on the internet
 - [ ] Level of detail when zoomed far out, and a spatial index for 50k+ items

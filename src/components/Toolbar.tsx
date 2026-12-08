@@ -19,6 +19,7 @@ import { FRAME_PRESETS } from '../frames';
 import { TEMPLATES } from '../templates';
 import { insertTemplate } from '../templateActions';
 import { setMoreOpen, toggleToolOptions, useToolUi } from '../toolUi';
+import { toggleBlueprint, useBlueprint } from '../blueprintActions';
 import type { PenMode, Tool } from '../types';
 
 /**
@@ -196,6 +197,7 @@ export function Toolbar() {
   const templatesOpen = useTemplatesDialog((s) => s.open);
   const workshopOpen = useWorkshopPanel((s) => s.open);
   const iconsOpen = useIconPanel((s) => s.open);
+  const blueprintOpen = useBlueprint((s) => s.open);
   const canUndo = useBoard((s) => s.canUndo);
   const canRedo = useBoard((s) => s.canRedo);
   const readOnly = useBoard((s) => s.readOnly);
@@ -263,6 +265,16 @@ export function Toolbar() {
       grid: true,
     },
     { id: 'emoji', label: 'Emoji', combo: ['J'], Icon: Icons.emoji, run: toggleEmojiPicker, active: emojiOpen, group: 'Add', children: EMOJI_CHILDREN, grid: true },
+    {
+      id: 'blueprint',
+      label: 'Blueprint (build from AI text)',
+      combo: ['Shift', 'B'],
+      Icon: Icons.blueprint,
+      run: toggleBlueprint,
+      active: blueprintOpen,
+      group: 'Add',
+      find: 'ai assistant claude chatgpt generate diagram prompt mermaid',
+    },
     { id: 'link', label: 'Link card', combo: ['K'], Icon: Icons.link, run: askForLink, active: false, group: 'Add', find: 'url web embed video' },
     {
       id: 'workshop',

@@ -11,6 +11,7 @@ import { openSearch } from '../components/SearchBar';
 import { tableKeyDown } from '../tableActions';
 import { toggleIconPanel } from '../iconActions';
 import { treeNeighbor } from '../trees';
+import { toggleBlueprint } from '../blueprintActions';
 import { cancelPlacing, usePlacing } from '../placing';
 import { glideTo } from '../cameraGlide';
 
@@ -276,6 +277,12 @@ export function useKeyboardShortcuts() {
         // Keep the "w" out of the panel's search box, which takes focus as it opens.
         e.preventDefault();
         toggleIconPanel();
+        return;
+      }
+      // Shift+B opens niro Blueprint (build a board from AI text).
+      if (key === 'b' && e.shiftKey && !s.readOnly) {
+        e.preventDefault();
+        toggleBlueprint();
         return;
       }
       // Shift+T opens the templates gallery.

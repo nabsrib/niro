@@ -5161,3 +5161,88 @@ button.more-tools__side:hover { color: var(--ink); background: #e4e4ea; }
   .placing-hint { bottom: 72px; white-space: normal; text-align: center; max-width: calc(100vw - 32px); }
   .menu { min-width: min(340px, calc(100vw - 16px)); }
 }
+
+/* ---------- niro Blueprint dialog ---------- */
+.export-dialog.blueprint {
+  display: flex;
+  flex-direction: column;
+  width: min(640px, 100%);
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+}
+
+.blueprint__steps {
+  margin: 12px 16px 10px;
+  padding-left: 18px;
+  color: var(--ink);
+  line-height: 1.9;
+}
+
+.blueprint__steps .btn { height: 28px; padding: 0 10px; }
+
+.blueprint__text {
+  flex: none;
+  height: 120px;
+  margin: 0 16px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace;
+  resize: vertical;
+  outline: none;
+}
+
+.blueprint__text:focus { border-color: var(--accent); }
+
+.blueprint__preview {
+  display: grid;
+  place-items: center;
+  flex: none;
+  height: 300px;
+  margin: 10px 16px 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fafafc;
+  overflow: hidden;
+}
+
+.blueprint__preview img {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.blueprint__empty {
+  padding: 0 20px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.blueprint__problems {
+  margin: 10px 16px 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fff7e6;
+  color: #6b4a00;
+}
+
+.blueprint__problems-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.blueprint__problems .btn { height: 28px; padding: 0 10px; }
+
+.blueprint__problems ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  max-height: 110px;
+  overflow-y: auto;
+  line-height: 1.5;
+}
+
+.blueprint__count {
+  margin-right: auto;
+  color: var(--muted);
+}

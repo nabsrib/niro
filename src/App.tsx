@@ -6,6 +6,7 @@ import { FrameOptions } from './components/FrameOptions';
 import { ShapeOptions } from './components/ShapeOptions';
 import { EmojiPicker } from './components/EmojiPicker';
 import { IconPanel } from './components/IconPanel';
+import { BlueprintDialog } from './components/BlueprintDialog';
 import { Comments } from './components/Comments';
 import { FramesPanel } from './components/FramesPanel';
 import { PresentButton, Presenter } from './components/Presenter';
@@ -75,6 +76,7 @@ export default function App() {
       {!presenting && <SearchBar />}
       {!presenting && <BoardsDashboard />}
       {!presenting && <BulkStickiesDialog />}
+      {!presenting && <BlueprintDialog />}
       <WorkshopStatus />
       {!presenting && <VoteSetupDialog />}
       <FloatingReactions />

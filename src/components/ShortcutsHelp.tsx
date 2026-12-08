@@ -13,6 +13,7 @@ import { toggleWorkshop } from './Workshop';
 import { openDashboard } from './BoardsDashboard';
 import { exportPdf } from '../pdfExport';
 import { openIconPanel } from '../iconActions';
+import { openBlueprint } from '../blueprintActions';
 
 type Tab = 'guide' | 'shortcuts';
 
@@ -68,6 +69,8 @@ function runAction(action: HelpAction) {
       return openIconPanel();
     case 'sequence':
       return s.setTool('lifeline');
+    case 'blueprint':
+      return openBlueprint();
   }
 }
 
