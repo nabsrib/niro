@@ -403,6 +403,12 @@ button {
   box-shadow: var(--shadow);
   pointer-events: auto;
   white-space: nowrap;
+  /* Longer than the window (a task card's bar in a small window): wrap onto a second row instead of
+     running off the edge. 72px = the tools on the left plus the margin on the right. */
+  width: max-content;
+  max-width: calc(100vw - 72px);
+  flex-wrap: wrap;
+  row-gap: 2px;
 }
 
 .swatches {
@@ -5162,6 +5168,17 @@ button.more-tools__side:hover { color: var(--ink); background: #e4e4ea; }
   .menu { min-width: min(340px, calc(100vw - 16px)); }
 }
 
+/* Narrow phones: the top bar's two halves would overlap, so the wordmark, the board's name (it is in the
+   menu) and the "Present" label go. */
+@media (max-width: 480px) {
+  .brand__name,
+  .brand__divider,
+  .brand__board,
+  .board-bar__divider { display: none; }
+  .present-btn { padding: 0 10px; }
+  .present-btn span { display: none; }
+}
+
 /* ---------- niro Blueprint dialog ---------- */
 .export-dialog.blueprint {
   display: flex;
@@ -5198,6 +5215,7 @@ button.more-tools__side:hover { color: var(--ink); background: #e4e4ea; }
   display: grid;
   place-items: center;
   flex: none;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   height: 300px;
   margin: 10px 16px 0;
   border: 1px solid var(--border);
@@ -5206,9 +5224,14 @@ button.more-tools__side:hover { color: var(--ink); background: #e4e4ea; }
   overflow: hidden;
 }
 
+/* The picture fills the box and is scaled down to fit it whole (a tall diagram is never cut off). */
 .blueprint__preview img {
-  max-width: 100%;
-  max-height: 100%;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 8px;
+  box-sizing: border-box;
+  object-fit: scale-down;
 }
 
 .blueprint__empty {

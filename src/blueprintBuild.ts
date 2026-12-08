@@ -411,7 +411,9 @@ export function buildBlueprint(bp: Blueprint): BoardContent {
     // A block's title sits above it (a titled sticky list has it as its frame's name already).
     if (block.title && block.type !== 'stickies' && block.type !== 'text') {
       const b0 = boundsOf(part.items)!;
-      part.items.unshift(make('text', b0.x, b0.y - 64, Math.max(b0.w, 320), 34, { text: block.title, fontSize: 24, bold: true }));
+      // Kanban columns are frames with their own names above them (drawn larger when zoomed out): leave them room.
+      const lift = block.type === 'kanban' ? 110 : 64;
+      part.items.unshift(make('text', b0.x, b0.y - lift, Math.max(b0.w, 320), 34, { text: block.title, fontSize: 24, bold: true }));
     }
     const b = boundsOf(part.items)!;
     if (x > 0 && x + b.w > ROW_WIDTH) {

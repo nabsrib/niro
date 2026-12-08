@@ -269,6 +269,8 @@ export function useKeyboardShortcuts() {
       }
       // M starts a mind map: from the selected shape, or a new one in the middle of the view.
       if (key === 'm' && !e.shiftKey && !s.readOnly) {
+        // Keep the "m" out of the new node's text, which is being edited at once.
+        e.preventDefault();
         startMindMapHere();
         return;
       }
