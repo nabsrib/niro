@@ -49,6 +49,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { label: 'Icon library', combos: [['W']] },
       { label: 'Link card (or paste a web address)', combos: [['K']] },
       { label: 'Templates', combos: [['Shift', 'T']] },
+      { label: 'Blueprint: build a board from AI text (or paste the text on the board)', combos: [['Shift', 'B']] },
       { label: 'Mind map (from the selected shape, or a new one)', combos: [['M']] },
     ],
   },

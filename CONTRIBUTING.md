@@ -54,6 +54,15 @@ Read [How it works](README.md#how-it-works) in the README. These rules matter in
    still open (`src/boardFile.ts`, `src/persistence.ts`).
 7. **UI chrome** (toolbars, overlays) is marked with `data-ui`, text editors with `data-editor`, so the canvas
    ignores pointer events on them.
+8. **Keep niro Blueprint in step.** Blueprint lets an AI describe a board that niro then builds
+   (`src/blueprint.ts`). When you add a new item type or module, also:
+   - give it a block in `src/blueprint.ts` (or add it to an existing block) so the reader accepts it,
+   - teach `src/blueprintBuild.ts` to build it (the AI never gives positions: niro lays it out),
+   - describe it in the niro prompt (`src/blueprintPrompt.ts`),
+   - write it back in `src/blueprintExport.ts` ("Copy as blueprint"), and
+   - save `docs/niro-blueprint-prompt.md` again (Blueprint dialog → "Download as a file").
+
+   If a new thing really makes no sense for an AI to create, say so in the pull request.
 
 ## Making a change
 
@@ -61,7 +70,8 @@ Read [How it works](README.md#how-it-works) in the README. These rules matter in
 2. Keep the change focused: one feature or fix per pull request.
 3. Keep TypeScript strict. Unused variables and imports fail the build.
 4. Update what users read: the README (features, shortcuts, code map) and the help guide topic in
-   `src/helpTopics.ts` when you add or change a feature.
+   `src/helpTopics.ts` when you add or change a feature. New item types and modules also go into niro
+   Blueprint and its prompt (rule 8 above).
 5. Check before you push:
    ```bash
    npm run typecheck

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useBoard } from '../store';
 import { LABEL_COLORS, LABEL_DEFAULTS, LABEL_SIZES, bendsOf } from '../connectors';
 import { deckSlides, isDeck, isFrame } from '../frames';
@@ -113,8 +113,20 @@ export function ContextToolbar({ box, ids, editing = false }: { box: ScreenBox; 
 
   // Flip below the selection when there is no room above it.
   const above = box.top > 70;
+  // Keep the whole bar on screen: clear of the tools on the left and of the right edge (its width is
+  // measured after each draw, since it changes with the selection). Wider than the room: start at the left.
+  const viewW = useBoard((st) => st.viewport.w);
+  const barRef = useRef<HTMLDivElement>(null);
+  const [barW, setBarW] = useState(0);
+  useLayoutEffect(() => {
+    const w = barRef.current?.offsetWidth ?? 0;
+    if (w !== barW) setBarW(w);
+  });
+  const minLeft = 64 + barW / 2;
+  const maxLeft = viewW - 8 - barW / 2;
+  const centre = box.left + box.width / 2;
   const style = {
-    left: box.left + box.width / 2,
+    left: maxLeft < minLeft ? minLeft : Math.min(Math.max(centre, minLeft), maxLeft),
     top: above ? box.top - 14 : box.top + box.height + 14,
     transform: `translate(-50%, ${above ? '-100%' : '0'})`,
   };
@@ -122,7 +134,7 @@ export function ContextToolbar({ box, ids, editing = false }: { box: ScreenBox; 
   // Locked items: only unlock and duplicate (nothing else may change them).
   if (!editing && selItems.some((it) => it.locked)) {
     return (
-      <div className="context-toolbar" style={style} data-ui onPointerDown={(e) => e.stopPropagation()}>
+      <div ref={barRef} className="context-toolbar" style={style} data-ui onPointerDown={(e) => e.stopPropagation()}>
         <button className="icon-btn icon-btn--active" title={tooltip('Unlock', ['Mod', 'Shift', 'L'])} aria-label="Unlock" onClick={() => toggleLock(selItems)}>
           <Icons.unlock />
         </button>
@@ -136,6 +148,7 @@ export function ContextToolbar({ box, ids, editing = false }: { box: ScreenBox; 
   if (editing) {
     return (
       <div
+        ref={barRef}
         className="context-toolbar"
         style={style}
         data-ui
@@ -159,7 +172,7 @@ export function ContextToolbar({ box, ids, editing = false }: { box: ScreenBox; 
   }
 
   return (
-    <div className="context-toolbar" style={style} data-ui onPointerDown={(e) => e.stopPropagation()}>
+    <div ref={barRef} className="context-toolbar" style={style} data-ui onPointerDown={(e) => e.stopPropagation()}>
       {/* Sequence messages: their kind and numbering (they are always straight). */}
       {selConns.length > 0 && selConns.every((c) => c.seq) && (
         <>

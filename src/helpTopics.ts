@@ -26,7 +26,8 @@ export type HelpAction =
   | 'task'
   | 'table'
   | 'icons'
-  | 'sequence';
+  | 'sequence'
+  | 'blueprint';
 
 export interface HelpTopic {
   id: string;
@@ -329,6 +330,24 @@ export const HELP_TOPICS: HelpTopic[] = [
       'Its toolbar adds a label under the icon, or replaces the icon: with icons selected, a click in the library swaps theirs.',
     ],
     tryIt: { label: 'Open the icon library', action: 'icons' },
+  },
+  {
+    id: 'blueprint',
+    icon: '✨',
+    title: 'Blueprint: boards from your AI',
+    what: 'Ask your own AI (Claude, ChatGPT…) for a diagram or a board, paste its answer, and niro draws it.',
+    steps: [
+      'Open Blueprint (More tools, or Shift+B) and click "Copy the niro prompt". Paste it into your AI chat once; it teaches the AI how to describe a board for niro. "Download as a file" gives the same prompt to keep.',
+      'Ask the AI in your own words: "a flowchart of our sign-up", "a kanban of the launch tasks and a table of the team", "a sequence diagram of the login".',
+      'Copy its answer and press Ctrl+V on the board (or paste it in the Blueprint box to see a preview first). A faded preview follows the mouse: click where it should go.',
+      'niro builds ordinary items: flowcharts, architecture diagrams with icons, sequence diagrams, mind maps, org charts, class and database diagrams, sticky notes, kanban columns with task cards, tables and headings. Move and edit them like anything else.',
+      'If the AI made a mistake, niro still builds what it can and lists what it fixed or skipped. "Copy problems for your AI" gives you a message to paste back so it sends a corrected version.',
+      'Change a diagram that is already on the board: select it, right-click → "Copy as blueprint (for your AI)" (also a button in the Blueprint box), paste that into your AI chat and say what to change. Paste its answer back and place the new version.',
+      'Mermaid works too: if your AI answers with Mermaid text (flowchart, sequenceDiagram, mindmap, classDiagram, erDiagram), paste it the same way, with or without the niro prompt. Sequence diagrams keep their alt / opt / loop boxes and conditions.',
+      'In the Blueprint box, pasting replaces what was there; "Update preview" redraws it and "Clear" empties the box.',
+      'No AI at hand? "Try an example" in the Blueprint box shows what one looks like.',
+    ],
+    tryIt: { label: 'Open Blueprint', action: 'blueprint' },
   },
   {
     id: 'lock',

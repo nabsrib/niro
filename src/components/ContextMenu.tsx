@@ -15,6 +15,7 @@ import { Icons } from './Icons';
 import type { Vec } from '../types';
 import { TABLE_ACTIONS, activeTableSel, clearCells, runTableAction, useTableSel } from '../tableActions';
 import { rangeKeys } from '../tables';
+import { copySelectionAsBlueprint, openBlueprint } from '../blueprintActions';
 
 /** Where the right-click menu is open: screen point (for drawing) and world point (for "here" actions). */
 export const useContextMenu = create<{ at: { screen: Vec; world: Vec } | null }>(() => ({ at: null }));
@@ -170,6 +171,7 @@ function Menu({ screen, world }: { screen: Vec; world: Vec }) {
     }
     parts.push(<div key="d3" className="menu__divider" />);
     if (!readOnly && selItems.length) parts.push(entry('Save as template', Icons.saveTemplate, () => void saveSelectionAsTemplate()));
+    if (selItems.length) parts.push(entry('Copy as blueprint (for your AI)', Icons.blueprint, () => void copySelectionAsBlueprint()));
     parts.push(entry('Export selection as image…', Icons.image, () => s.openExport({ kind: 'selection' })));
   } else {
     if (canPaste) parts.push(entry('Paste here', Icons.upload, () => s.insertBoard(s.clipboard, world), ['Mod', 'V']));
@@ -184,6 +186,7 @@ function Menu({ screen, world }: { screen: Vec; world: Vec }) {
       );
       parts.push(entry('Add sticky notes from a list…', Icons.sticky, () => openBulkStickies(world)));
       parts.push(entry('Templates…', Icons.template, toggleTemplates, ['Shift', 'T']));
+      parts.push(entry('Blueprint: build from AI text…', Icons.blueprint, () => openBlueprint(), ['Shift', 'B']));
     }
     parts.push(<div key="d4" className="menu__divider" />);
     parts.push(entry('Select all', Icons.select, () => s.selectAll(), ['Mod', 'A']));
