@@ -1,0 +1,56 @@
+{
+  "name": "niro",
+  "private": true,
+  "version": "0.1.0",
+  "description": "An open, Miro-style infinite whiteboard: draw, plan and present together in real time.",
+  "license": "MIT",
+  "author": "Salif Ahammed",
+  "homepage": "https://github.com/nabsrib/niro#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nabsrib/niro.git"
+  },
+  "bugs": {
+    "url": "https://github.com/nabsrib/niro/issues"
+  },
+  "keywords": [
+    "whiteboard",
+    "infinite-canvas",
+    "collaboration",
+    "real-time",
+    "crdt",
+    "yjs",
+    "react",
+    "mind-map",
+    "diagrams",
+    "miro-alternative"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "preview": "vite preview",
+    "server": "node server/index.mjs"
+  },
+  "dependencies": {
+    "@hocuspocus/provider": "^4.8.0",
+    "better-auth": "^1.7.25",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "y-protocols": "^1.0.6",
+    "yjs": "^13.6.27",
+    "zustand": "^5.0.3"
+  },
+  "devDependencies": {
+    "@hocuspocus/server": "^4.8.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^4.4.1",
+    "typescript": "~5.8.3",
+    "vite": "^6.3.5"
+  }
+}
