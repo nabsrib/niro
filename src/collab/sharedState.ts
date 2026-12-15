@@ -64,9 +64,20 @@ export interface PrivateState {
   byName: string;
 }
 
+/** Board history: the last restore, so everyone on the board is told who restored what. */
+export interface RestoreNote {
+  by: string;
+  byName: string;
+  message: string;
+  at: number;
+}
+
 export interface SharedState {
   bg?: string;
   grid?: GridStyle;
+  /** Board history: when someone last saved, renamed or deleted a version (open history panels reload). */
+  versionsAt?: number;
+  lastRestore?: RestoreNote;
   timer?: TimerState;
   voting?: VotingState;
   /** identity → item ids voted for. */
@@ -99,6 +110,8 @@ function read(m: Y.Map<unknown>): SharedState {
   return {
     bg: typeof m.get('bg') === 'string' ? (m.get('bg') as string) : undefined,
     grid: grid === 'dots' || grid === 'lines' || grid === 'none' ? grid : undefined,
+    versionsAt: typeof m.get('versionsAt') === 'number' ? (m.get('versionsAt') as number) : undefined,
+    lastRestore: obj<RestoreNote>('lastRestore'),
     timer: obj<TimerState>('timer'),
     voting: obj<VotingState>('voting'),
     votes,
@@ -119,7 +132,7 @@ export function bindShared(bd: BoardDoc): () => void {
   // listener is added after the bridge's (boards.ts binds the bridge first), so the bridge has
   // already sent the new item when the mark follows, in the same moment.
   const unsubscribe = useBoard.subscribe((s, prev) => {
-    if (!useShared.getState().private || s.order === prev.order || s.readOnly || isApplyingRemote()) return;
+    if (!useShared.getState().private || s.order === prev.order || s.readOnly || isApplyingRemote() || unmarked > 0) return;
     const before = new Set(prev.order);
     const fresh = s.order.filter((id) => !before.has(id) && s.items[id] && !s.items[id].privateBy && s.items[id].type !== 'comment');
     if (!fresh.length) return;
@@ -132,6 +145,19 @@ export function bindShared(bd: BoardDoc): () => void {
     if (map === m) map = null;
     useShared.setState({ votes: {}, voters: {}, bound: false }, true);
   };
+}
+
+/** Above 0 while a change runs that must not mark items as private (restoring a version). */
+let unmarked = 0;
+
+/** Run a store change whose new items are not this person's new work (a restore brings old items back). */
+export function withoutPrivateMarking(fn: () => void) {
+  unmarked++;
+  try {
+    fn();
+  } finally {
+    unmarked--;
+  }
 }
 
 /** Write shared keys (undefined removes one), all in one change. */

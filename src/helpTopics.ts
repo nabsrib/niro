@@ -27,7 +27,8 @@ export type HelpAction =
   | 'table'
   | 'icons'
   | 'sequence'
-  | 'blueprint';
+  | 'blueprint'
+  | 'history';
 
 export interface HelpTopic {
   id: string;
@@ -381,6 +382,23 @@ export const HELP_TOPICS: HelpTopic[] = [
       'Board look (niro menu) changes the board color and the grid (dots, grid lines or none) for everyone on it.',
     ],
     tryIt: { label: 'See all boards', action: 'dashboard' },
+  },
+  {
+    id: 'history',
+    icon: '🕘',
+    title: 'Version history',
+    what: 'Save the board as a named version (like a git commit) and go back to it any time.',
+    steps: [
+      'Your work always saves by itself; a version is a copy you choose to keep. Press Ctrl+Shift+S (or the clock button by the board name, or Save version… in the niro menu), type what changed, e.g. "Before workshop", and Save.',
+      'Version history (Alt+H) is a timeline, newest first, grouped by day: NOW (the live board, with what changed since the last version) on top, then every version with who saved it (initials in their color), the time (point at it for the full date), how many items and what changed since. Saving when nothing changed since the last version saves nothing.',
+      'Reading it: a solid blue dot = saved by hand; a hollow amber dot with AUTO = the copy niro saves before a restore; a purple ↺ line = a restore, with a link to the version that was brought back (which shows "↺ restored N×"); CURRENT (green) = the version that matches the board now; VIEWING = the one on show. All / Mine / a person, and Hide auto, filter the list.',
+      'Point at a version to see a small picture of it and its buttons.',
+      'Click a version (or the eye) to open it view only, with a bar on top: look around, search, present, export, or copy items and paste them on the live board after "Back to board".',
+      'Restore makes the board that version, for everyone on it. niro always first saves the board as it is as "Before restoring …" (marked auto), and Ctrl+Z right after undoes the restore. Board color and grid come back too; timers and votes don\'t change.',
+      'Make a copy opens a version as a new board of yours. Double-click a version (or the pencil) to change its message; the bin deletes it.',
+      'Boards in your account keep versions on the server, the same for everyone on the board; boards only in this browser keep them here and take them along when they move into your account. Owners and editors save and restore; viewers and guests look and copy; a version can be renamed or deleted by whoever saved it or the board\'s owner. Up to 200 versions per board.',
+    ],
+    tryIt: { label: 'Open version history', action: 'history' },
   },
   {
     id: 'together',

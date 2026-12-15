@@ -14,6 +14,7 @@ import { treeNeighbor } from '../trees';
 import { toggleBlueprint } from '../blueprintActions';
 import { cancelPlacing, usePlacing } from '../placing';
 import { glideTo } from '../cameraGlide';
+import { openHistory, toggleHistory } from '../versionActions';
 
 /** Pan (without zooming) so item `id` is on screen, if it isn't already. */
 function revealItem(id: string) {
@@ -118,6 +119,12 @@ export function useKeyboardShortcuts() {
           else s.groupItems(s.selected);
           return;
         }
+        // Ctrl+Shift+S: save the board as a version (opens version history with the message box).
+        if (e.shiftKey && key === 's') {
+          e.preventDefault();
+          if (!s.readOnly) openHistory(true);
+          return;
+        }
         // Ctrl+F searches the board (instead of the browser's find, which can't see off-screen items).
         if (key === 'f' && !e.shiftKey) {
           e.preventDefault();
@@ -178,6 +185,12 @@ export function useKeyboardShortcuts() {
       if (e.altKey && !e.shiftKey && e.code === 'KeyP') {
         e.preventDefault();
         s.startPresenting();
+        return;
+      }
+      // Alt+H shows or hides version history (by key position, for Option+H on a Mac).
+      if (e.altKey && !e.shiftKey && e.code === 'KeyH') {
+        e.preventDefault();
+        toggleHistory();
         return;
       }
       if (e.altKey) return;

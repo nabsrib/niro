@@ -240,6 +240,11 @@ export interface BoardState {
   quickCreate(srcId: string, side: Side): string | null;
   /** Swap the whole board for imported content (one undoable step). */
   replaceBoard(content: BoardContent): void;
+  /**
+   * Board history: make the board a saved version's content (from `restoredContent`
+   * in versions.ts, which keeps unchanged objects). One undo step; the camera stays.
+   */
+  restoreContent(content: { items: Record<string, Item>; order: string[]; connectors: Record<string, Connector> }): void;
   /** Add imported content centered on world point `at`, and select it. */
   insertBoard(content: BoardContent, at: Vec): void;
   /** Patch a connector without recording history (call checkpoint() first). */
@@ -857,6 +862,23 @@ export const useBoard = create<BoardState>()((set, get) => ({
       editingId: null,
     });
     get().zoomToFit();
+  },
+  restoreContent: (content) => {
+    if (get().readOnly) return;
+    get().checkpoint();
+    set({
+      items: content.items,
+      order: content.order,
+      connectors: content.connectors,
+      selected: [],
+      editingId: null,
+      focusId: null,
+      deckDrop: null,
+      treeDrop: null,
+      stackDrop: null,
+    });
+    // Whatever comes next is a step of its own, so one Ctrl+Z undoes exactly the restore.
+    get().checkpoint();
   },
   insertBoard: (content, at) => {
     const { items, connectors } = prepareForInsert(content, at);

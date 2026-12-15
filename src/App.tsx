@@ -9,6 +9,7 @@ import { IconPanel } from './components/IconPanel';
 import { BlueprintDialog } from './components/BlueprintDialog';
 import { Comments } from './components/Comments';
 import { FramesPanel } from './components/FramesPanel';
+import { HistoryPanel, VersionBanner } from './components/HistoryPanel';
 import { PresentButton, Presenter } from './components/Presenter';
 import { Cursors, FollowBanner, PeerSelections, PeopleBar } from './components/Presence';
 import { AccountButton, AccountDialog } from './components/Account';
@@ -54,6 +55,8 @@ export default function App() {
           <IconPanel />
           <WorkshopPanel />
           <FramesPanel />
+          <HistoryPanel />
+          <VersionBanner />
           <div className="top-right">
             <PeopleBar />
             <PresentButton />

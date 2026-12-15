@@ -8,10 +8,16 @@ import { glideToBox } from '../cameraGlide';
 import { Icons } from './Icons';
 import type { Item } from '../types';
 import { useMyIdentity } from '../identity';
+import { useVersions } from '../versionState';
 
 /** Whether the frames panel is open. */
 export const useFramesPanel = create<{ open: boolean }>(() => ({ open: false }));
-export const toggleFramesPanel = () => useFramesPanel.setState((s) => ({ open: !s.open }));
+export const toggleFramesPanel = () => {
+  const open = !useFramesPanel.getState().open;
+  useFramesPanel.setState({ open });
+  // One side panel at a time: the version history panel sits in the same place.
+  if (open) useVersions.setState({ open: false });
+};
 
 const THUMB_W = 176;
 const THUMB_H = 100;

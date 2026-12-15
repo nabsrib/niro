@@ -65,7 +65,7 @@ const isGuest = (user) => !!user.isAnonymous;
  * a board's .ydoc path; `closeConnections(id)` drops everyone's live connection to
  * a board (they reconnect and are checked again, e.g. after a role change).
  */
-export function createBoards(db, { boardFileOf, removeFile, closeConnections }) {
+export function createBoards(db, { boardFileOf, removeFile, closeConnections, removeVersions }) {
   const q = {
     board: db.prepare('SELECT * FROM board WHERE id = ?'),
     member: db.prepare('SELECT role FROM board_member WHERE board_id = ? AND user_id = ?'),
@@ -253,11 +253,14 @@ export function createBoards(db, { boardFileOf, removeFile, closeConnections }) 
         q.delPrefs.run(id);
         closeConnections(id);
         await removeFile(boardFileOf(id));
+        // Its saved versions (board history) go with it.
+        await removeVersions?.(id);
         return [200, { deleted: true }];
       }
       throw new HttpError(405, 'Method not allowed.');
     }
 
+    // (/api/boards/<id>/versions is board history: server/versions.mjs, routed in index.mjs.)
     if (sub !== 'members') throw new HttpError(404, 'Not found.');
 
     if (!memberId) {
@@ -300,7 +303,13 @@ export function createBoards(db, { boardFileOf, removeFile, closeConnections }) 
     throw new HttpError(405, 'Method not allowed.');
   }
 
-  return { access, handle, moveGuest, touch: (id) => q.touch.run(Date.now(), id) };
+  /** A board and this person's role on it (null = no access), for board history (server/versions.mjs). */
+  const roleOn = (id, user) => {
+    const board = q.board.get(id);
+    return { board, role: roleFor(board, user) };
+  };
+
+  return { access, handle, moveGuest, roleOn, touch: (id) => q.touch.run(Date.now(), id) };
 }
 
 /** Read a small JSON request body. */

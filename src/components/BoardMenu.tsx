@@ -12,6 +12,8 @@ import {
 } from '../boards';
 import { useAccount } from '../account';
 import { toggleFramesPanel, useFramesPanel } from './FramesPanel';
+import { useVersions } from '../versionState';
+import { openHistory, toggleHistory } from '../versionActions';
 import { toggleTemplates } from './TemplatesDialog';
 import { setShared, useShared } from '../collab/sharedState';
 import { exportPdf } from '../pdfExport';
@@ -34,6 +36,7 @@ export function BoardMenu() {
   const current = boards.find((b) => b.id === boardId);
   const signedIn = useAccount((s) => s.user !== null);
   const framesOpen = useFramesPanel((s) => s.open);
+  const historyOpen = useVersions((s) => s.open);
   const guest = useAccount((s) => !!s.user?.guest);
   const readOnly = useBoard((s) => s.readOnly);
 
@@ -120,6 +123,15 @@ export function BoardMenu() {
         >
           <Icons.grid />
         </button>
+        <button
+          className={`icon-btn${historyOpen ? ' icon-btn--active' : ''}`}
+          title={`Version history: save the board as a version, open, restore (${comboText(['Alt', 'H'])})`}
+          aria-label="Version history"
+          aria-pressed={historyOpen}
+          onClick={toggleHistory}
+        >
+          <Icons.history />
+        </button>
       </div>
       {open && (
         <div className="menu" role="menu">
@@ -193,6 +205,19 @@ export function BoardMenu() {
               <span>Move {local.length === 1 ? 'the board' : `${local.length} boards`} in this browser to my account</span>
             </button>
           )}
+          <div className="menu__divider" />
+          {!readOnly && (
+            <button role="menuitem" className="menu__item" onClick={run(() => openHistory(true))}>
+              <Icons.history />
+              <span>Save version…</span>
+              <kbd>{comboText(['Mod', 'Shift', 'S'])}</kbd>
+            </button>
+          )}
+          <button role="menuitem" className="menu__item" onClick={run(() => openHistory())}>
+            <Icons.history />
+            <span>Version history</span>
+            <kbd>{comboText(['Alt', 'H'])}</kbd>
+          </button>
           <div className="menu__divider" />
           {!readOnly && (
             <button role="menuitem" className="menu__item" onClick={run(toggleTemplates)}>

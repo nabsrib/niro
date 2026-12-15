@@ -440,6 +440,18 @@ export const Icons = {
       <path d="M15 7l5 5-5 5" fill="currentColor" />
     </Svg>
   ),
+  history: () => (
+    <Svg>
+      <path d="M3 12a9 9 0 103-6.7L3 8" />
+      <path d="M3 3v5h5M12 7v5l3 2" />
+    </Svg>
+  ),
+  restore: () => (
+    <Svg>
+      <path d="M4 12a8 8 0 108-8 8 8 0 00-6 2.7" />
+      <path d="M5 3v4h4" />
+    </Svg>
+  ),
   undo: () => (
     <Svg>
       <path d="M9 14L4 9l5-5" />

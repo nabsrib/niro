@@ -11,6 +11,8 @@
 // - Boards and sharing: /api/boards... (server/boards.mjs).
 // - Your settings (cursor / avatar color): /api/me (server/me.mjs).
 // - Your saved templates (My templates): /api/templates (server/templates.mjs).
+// - Board history (saved versions): /api/boards/<id>/versions (server/versions.mjs),
+//   content in server/data/versions/<board id>/<version id>.ydoc.
 // - Picture files of image items: /api/assets/<id> (server/assets.mjs), in server/data/assets/.
 // - Page titles for link cards: /api/link-preview?url= (server/links.mjs, public addresses only).
 // - Everything except board content is kept in server/data/niro.sqlite (Node's
@@ -31,6 +33,7 @@ import { createSettings } from './me.mjs';
 import { TEMPLATE_MAX_BYTES, createTemplates } from './templates.mjs';
 import { createAssets } from './assets.mjs';
 import { linkPreview } from './links.mjs';
+import { VERSION_MAX_BYTES, createVersions, setupVersionTables } from './versions.mjs';
 
 const PORT = Number(process.env.PORT ?? 1234);
 const DATA = join(dirname(fileURLToPath(import.meta.url)), 'data');
@@ -78,6 +81,31 @@ const boards = createBoards(db, {
     });
   },
   closeConnections: (id) => dropConnections(id),
+  removeVersions: (id) => versions.removeAll(id),
+});
+
+setupVersionTables(db);
+/**
+ * Board history (server/versions.mjs): saved versions of a board. A new version is the
+ * live document as it is right now, so it holds everyone's latest changes.
+ */
+const versions = createVersions(db, {
+  dataDir: DATA,
+  roleOn: (id, user) => boards.roleOn(id, user),
+  snapshot: async (id, user, role) => {
+    const conn = await server.hocuspocus.openDirectConnection(id, { userId: user.id, role });
+    try {
+      let bytes = new Uint8Array();
+      let itemCount = 0;
+      await conn.transact((doc) => {
+        bytes = Y.encodeStateAsUpdate(doc);
+        itemCount = doc.getMap('items').size;
+      });
+      return { bytes, itemCount };
+    } finally {
+      await conn.disconnect();
+    }
+  },
 });
 
 /**
@@ -178,6 +206,21 @@ const server = new Server({
     if (path.startsWith('/api/auth/')) {
       await authHandler(request, response);
       throw null; // handled: stop Hocuspocus from answering too
+    }
+    // Board history: /api/boards/<id>/versions[/<version id> | /import].
+    const versionsPath = /^\/api\/boards\/([^/]+)\/versions(?:\/|$)/.exec(path);
+    if (versionsPath) {
+      await handleApi(
+        request,
+        response,
+        path,
+        async (method, parts, body, user) => {
+          if (!safeId(parts[0])) throw new HttpError(400, 'Bad board id.');
+          return versions.handle(method, parts, body, user);
+        },
+        VERSION_MAX_BYTES,
+      );
+      throw null;
     }
     if (path === '/api/boards' || path.startsWith('/api/boards/')) {
       await handleApi(request, response, path, (method, parts, body, user) => boards.handle(method, parts, body, user, safeId));

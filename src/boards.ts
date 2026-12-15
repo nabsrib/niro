@@ -21,9 +21,14 @@ import { bindShared } from './collab/sharedState';
 import { collectExport, contentToSvg } from './exportImage';
 import { measureText } from './exportActions';
 import { openAccountDialog, useAccount } from './account';
-import { ApiError, boardsApi, type ServerBoard } from './api';
+import { ApiError, api, boardsApi, type ServerBoard } from './api';
 import { ensureOnServer, saveDataUrls } from './assets';
 import { glideToBox } from './cameraGlide';
+import { docOf, lookOf, snapshotOf } from './collab/versionDoc';
+import { setShared, useShared } from './collab/sharedState';
+import { browserVersionCount, forgetVersions, listKey, useVersions, versionKey } from './versionState';
+import { toBase64 } from './collab/boardDoc';
+import type { VersionMeta } from './versions';
 
 /**
  * Multiple boards. Storage keys (IndexedDB, or localStorage as a fallback):
@@ -58,8 +63,15 @@ const thumbKey = (id: string) => `thumb:${id}`;
 const SAVE_DELAY = 300;
 const BOARD_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
-/** The open board: its document and how to stop syncing it with the store. */
-let current: { id: string; bd: BoardDoc; stop: () => void } | null = null;
+/**
+ * The open board: its document and how to stop syncing it with the store.
+ * `version` is set while a saved version is shown instead (board history): a
+ * throwaway document, view only, never saved or connected.
+ */
+let current: { id: string; bd: BoardDoc; stop: () => void; version?: string } | null = null;
+
+/** Above 0 while a board or version is being shown (its content arriving is not an edit). */
+let showing = 0;
 
 const newMeta = (name: string): BoardMeta => {
   const now = Date.now();
@@ -125,6 +137,8 @@ const imageIds = (items: Record<string, Item> | undefined) =>
 /** Drop a board's data from this browser. */
 async function forget(id: string) {
   for (const key of [docKey, cameraKey, boardKey, thumbKey]) await kv.del(key(id));
+  // Its saved versions kept in this browser (account boards keep theirs on the server).
+  await forgetVersions(kv, id);
 }
 
 /**
@@ -178,6 +192,8 @@ function close() {
  */
 async function open(id: string, boards: BoardMeta[]) {
   close();
+  // Opening a board (also going back from a saved version) shows the live board.
+  if (useVersions.getState().viewing) useVersions.setState({ viewing: null });
   const meta = boards.find((b) => b.id === id);
   const { bd, camera: oldCamera, fresh } = await loadDoc(id);
   const camera = (await kv.get<Camera>(cameraKey(id))) ?? oldCamera;
@@ -345,7 +361,8 @@ export async function loadThumbs(ids: string[]): Promise<Record<string, string>>
 /** Save what changed on the open board now: its document and/or your camera. */
 async function saveCurrent() {
   const cur = current;
-  if (!cur) return;
+  // A saved version on show is never saved over the board.
+  if (!cur || cur.version) return;
   const s = useBoard.getState();
   const saveDoc = docDirty;
   const saveCamera = cameraDirty;
@@ -523,6 +540,8 @@ async function syncAccountBoards(offerMove: boolean) {
 
 /** Whether a board has nothing on it (no items, no connectors). */
 async function isEmptyBoard(id: string): Promise<boolean> {
+  // A board with saved versions is kept, even when it is empty right now.
+  if (await browserVersionCount(kv, id)) return false;
   const s = useBoard.getState();
   if (id === s.boardId) return !s.order.length && !Object.keys(s.connectors).length;
   const { bd } = await loadDoc(id);
@@ -548,6 +567,8 @@ function watchLocalEdits() {
   useBoard.subscribe((s, prev) => {
     if (s.boardId !== prev.boardId) return; // a board was just opened
     if (s.items === prev.items && s.connectors === prev.connectors) return;
+    // A saved version being shown, or the board coming back after it: not an edit.
+    if (showing > 0 || current?.version) return;
     const user = signedInUser();
     if (!user || user.guest) return;
     const meta = s.boards.find((b) => b.id === s.boardId);
@@ -559,7 +580,7 @@ function scheduleAutoMove(id: string) {
   window.clearTimeout(autoMoveTimer);
   autoMoveTimer = window.setTimeout(async () => {
     const s = useBoard.getState();
-    if (s.boardId !== id || autoMoving || Date.now() < autoMoveBlockedUntil) return;
+    if (s.boardId !== id || autoMoving || Date.now() < autoMoveBlockedUntil || current?.version) return;
     // Never interrupt a drag or typing: moving reopens the board.
     if (s.interacting || s.editingId) return scheduleAutoMove(id);
     autoMoving = true;
@@ -620,6 +641,8 @@ export async function moveLocalBoards(ids: string[], auto = false): Promise<bool
       await ensureOnServer(imageIds(readBoard(bd).items));
       bd.doc.destroy();
     }
+    // Its saved versions (board history) go to the server with it.
+    if (!(await moveVersions(id))) failed.push(`the saved versions of "${meta.name}" (they stay in this browser)`);
     // Its star and folder go to the account with it.
     if (meta.starred || meta.folder) {
       const created = srv;
@@ -821,6 +844,146 @@ export async function importAsNewBoard(file: File) {
   );
   useBoard.getState().zoomToFit();
   s.showNotice(`Opened "${file.name}" as a new board.`);
+}
+
+// ---------- board history (saved versions; the rest is in versionActions.ts) ----------
+
+/** The browser's key-value store, for versions of boards kept only in this browser. */
+export const boardStorage = () => kv;
+
+/** The open live board as version bytes and its item count (null while a version is shown). */
+export function liveSnapshot(): { bytes: Uint8Array; itemCount: number } | null {
+  if (!current || current.version) return null;
+  return { bytes: snapshotOf(current.bd), itemCount: current.bd.items.size };
+}
+
+/** Request bodies stay well under the server's limit for one request. */
+const MOVE_BATCH_BYTES = 8 * 1024 * 1024;
+
+/**
+ * A board moved from this browser into the account: send its saved versions to the
+ * server (times and messages kept), then drop them here. False if some couldn't go;
+ * those stay here and are tried again the next time its history opens.
+ */
+export async function moveVersions(id: string): Promise<boolean> {
+  const list = (await kv.get<VersionMeta[]>(listKey(id)).catch(() => undefined)) ?? [];
+  if (!list.length) return true;
+  // Oldest first, so they keep their order on the server.
+  const pending = [...list].reverse();
+  const moved = new Set<string>();
+  /** Browser version id → its new id on the server (restore links in later batches use them). */
+  const serverIds = new Map<string, string>();
+  try {
+    while (pending.length) {
+      const batch: { v: VersionMeta; data: string }[] = [];
+      let size = 0;
+      while (pending.length && (batch.length === 0 || size < MOVE_BATCH_BYTES)) {
+        const v = pending.shift()!;
+        const raw = await kv.get<unknown>(versionKey(id, v.id));
+        const data = raw instanceof Uint8Array ? toBase64(raw) : typeof raw === 'string' ? raw : null;
+        if (!data) continue;
+        batch.push({ v, data });
+        size += data.length;
+      }
+      if (!batch.length) continue;
+      const res = await api<{ ids?: Record<string, string> }>('POST', `/boards/${id}/versions/import`, {
+        versions: batch.map(({ v, data }) => ({
+          id: v.id,
+          message: v.message,
+          kind: v.kind,
+          createdAt: v.createdAt,
+          itemCount: v.itemCount,
+          authorName: v.authorName,
+          restoreOf: v.restoreOf ? (serverIds.get(v.restoreOf) ?? v.restoreOf) : undefined,
+          data,
+        })),
+      });
+      for (const [from, to] of Object.entries(res.ids ?? {})) serverIds.set(from, to);
+      for (const { v } of batch) moved.add(v.id);
+    }
+  } catch {
+    // Keep what didn't go (the list keeps only those).
+  }
+  for (const v of list) if (moved.has(v.id)) await kv.del(versionKey(id, v.id));
+  const left = list.filter((v) => !moved.has(v.id));
+  if (left.length) await kv.set(listKey(id), left);
+  else await kv.del(listKey(id));
+  return left.length === 0;
+}
+
+/**
+ * Show a saved version instead of the live board: view only, in a throwaway document
+ * that is never saved and never connects (others don't see you meanwhile). The view
+ * stays where it is. `closeVersion` goes back.
+ */
+export async function openVersion(id: string, meta: VersionMeta, bytes: Uint8Array) {
+  commitActiveEdit();
+  await flushSave();
+  const s0 = useBoard.getState();
+  if (s0.boardId !== id) return;
+  const camera = s0.camera;
+  const bd = docOf(bytes);
+  showing++;
+  try {
+    close();
+    const data = sanitizeBoard({ ...readBoard(bd), camera });
+    useBoard.setState({ readOnly: true, tool: 'select' });
+    useBoard.getState().loadBoardData(data, id, useBoard.getState().boards);
+    const unbind = bindBoard(bd);
+    noConnection();
+    // The version's board look shows too; nothing can be written to it.
+    useShared.setState({ ...lookOf(bd), votes: {}, voters: {}, bound: false }, true);
+    current = {
+      id,
+      bd,
+      version: meta.id,
+      stop: () => {
+        unbind();
+        bd.doc.destroy();
+        useShared.setState({ votes: {}, voters: {}, bound: false }, true);
+      },
+    };
+    useVersions.setState({ viewing: { boardId: id, meta } });
+  } finally {
+    showing--;
+  }
+}
+
+/** Back from a saved version to the live board, keeping the view where it is. */
+export async function closeVersion() {
+  if (!current?.version) return;
+  const id = current.id;
+  const camera = useBoard.getState().camera;
+  showing++;
+  try {
+    close();
+    await open(id, useBoard.getState().boards);
+  } finally {
+    showing--;
+  }
+  useBoard.getState().setCamera(camera);
+}
+
+/** Whether a saved version is on show instead of the live board. */
+export const viewingVersion = () => !!current?.version;
+
+/**
+ * Make a new board from a saved version (content and board look; no history of its
+ * own) and open it. Yours: on the server when signed in with an account.
+ */
+export async function copyVersionAsBoard(bytes: Uint8Array, name: string) {
+  const bd = docOf(bytes);
+  const content = sanitizeBoard(readBoard(bd));
+  const look = lookOf(bd);
+  bd.doc.destroy();
+  await createBoard(name);
+  // The new board's document is bound to the store, so this content is written into it.
+  const st = useBoard.getState();
+  st.loadBoardData({ items: content?.items ?? {}, order: content?.order ?? [], connectors: content?.connectors ?? {}, camera: st.camera }, st.boardId!, st.boards);
+  setShared({ bg: look.bg, grid: look.grid });
+  if (st.boards.find((b) => b.id === st.boardId)?.role) void ensureOnServer(imageIds(content?.items));
+  useBoard.getState().zoomToFit();
+  notice(`Opened the copy "${name}".`);
 }
 
 /** Let the user pick a .json file and open it as a new board. */

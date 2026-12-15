@@ -306,6 +306,14 @@ timer, a vote or private mode runs it (they or the board owner change or end it;
   SVG opens cleanly in Figma, Illustrator and Inkscape.
 - **JSON** export / import (Ctrl+S / Ctrl+O), add a file to a board, drop a `.json` on the canvas, or open it
   as a new board.
+- **Version history** (clock button by the board name, Alt+H; Ctrl+Shift+S saves): like git commits. Save the
+  board as a version with a message. The panel is a timeline grouped by day: the live board (NOW) on top, then
+  each version with its author (initials in their color), time and what changed since (added / changed /
+  removed); automatic "Before restoring" copies are marked AUTO, each restore shows as a ↺ line linked to the
+  version it brought back, the version matching the board is CURRENT; filter by person, hide auto, and point at
+  a version to see its picture. Open a version view only, restore it (after an automatic "Before restoring" version; Ctrl+Z
+  undoes it) or make a copy as a new board. Nothing is saved on a timer. Account boards keep versions on the
+  server (shared by everyone on the board), browser boards in the browser.
 
 ### Collaboration (with the niro server)
 
@@ -444,6 +452,7 @@ sheets above it, and the selection's toolbar sits under the top bar.
 | Ctrl+Z, Ctrl+Shift+Z / Ctrl+Y | Undo, redo |
 | Ctrl+D, Ctrl+C / X / V | Duplicate, copy / cut / paste (pastes at the mouse pointer) |
 | Ctrl+S, Ctrl+O | Export JSON, open JSON (replace board) |
+| Ctrl+Shift+S, Alt+H | Save version, version history |
 | Ctrl+A, Esc | Select all, deselect |
 | Del / Backspace | Delete |
 | Enter, Esc | Edit selected item or connector label, finish editing |
@@ -559,6 +568,10 @@ niro/
   `src/mermaid.ts`: Mermaid text → blueprint (pure); `src/blueprintExport.ts`: board items → blueprint (pure);
   `src/blueprintActions.ts`, `src/components/BlueprintDialog.tsx`: paste, preview, place, copy as blueprint;
   `docs/niro-blueprint-prompt.md`: the prompt as a file
+- `src/versions.ts`: board history (version info, what changed since, restore content; pure);
+  `src/collab/versionDoc.ts`: versions as Yjs bytes; `src/versionState.ts`: panel state, browser keys;
+  `src/versionActions.ts`: save / open / restore / copy / rename / delete (server or browser);
+  `src/components/HistoryPanel.tsx`: the history panel and the bar shown while a version is open
 - `src/iconLibrary.ts`: the icons (line drawings, categories, search; pure); `src/iconActions.ts`: placing / swapping icons;
   `src/components/IconPanel.tsx`: the icon library panel
 - `src/codeHighlight.ts`: code colors (pure); `src/tags.ts`: tags, colors, tag filter; `src/mentions.ts`: @mentions (pure + seen list)
@@ -595,6 +608,7 @@ niro/
 - `server/auth.mjs`: accounts and guests (Better Auth: email + password, anonymous plugin, sessions, allowed hosts, secret)
 - `server/boards.mjs`: boards, members, link and guest access, roles, the `/api/boards` API
 - `server/me.mjs`: your settings kept with the account (color), `/api/me`
+- `server/versions.mjs`: board history, `/api/boards/<id>/versions` (`board_version` table, `server/data/versions/`)
 - `server/assets.mjs`: picture files of image items, `/api/assets/<id>` (`server/data/assets/`)
 
 </details>
@@ -621,6 +635,7 @@ niro/
 | Board color / grid, timer, votes, private mode | Inside the board itself (its Yjs document), so wherever the board is |
 | Board pictures for All boards; My templates when signed out | That browser's IndexedDB (`thumb:<id>`, `templates`) |
 | My templates when signed in; your stars and folders for account boards | `server/data/niro.sqlite` (`user_template`, `board_pref`) |
+| Saved versions (board history) | Account boards: `server/data/versions/<board id>/` and `board_version` in `niro.sqlite`; browser boards: that browser's IndexedDB (`versions:<id>`, `version:<id>:<version id>`) |
 | Small preferences (minimap open, timer sound, seen @mentions) | That browser's localStorage |
 
 `server/data/` is git-ignored. Back it up to keep shared boards and accounts.
@@ -651,7 +666,8 @@ niro/
 - [x] niro Blueprint, round 1: boards from your own AI's text (prompt, reader, layout, builder, paste and preview)
 - [x] niro Blueprint, round 2: Mermaid text, and "Copy as blueprint" to let an AI change an existing diagram
 - [ ] niro Blueprint, later: a prompt box inside niro (needs an API key), and MCP once niro is online
-- [ ] Board history as commits: save a version with a message, look back, compare, restore or copy
+- [x] Board history as commits: save a version with a message, look back, what changed since, restore or copy
+- [ ] Board history, later: highlight what changed on the board, restore only a selection, links to a version
 - [ ] HTTPS and a production setup, before putting niro on the internet
 - [ ] Level of detail when zoomed far out, and a spatial index for 50k+ items
 - [ ] Typing together in one item (letter-by-letter merging)

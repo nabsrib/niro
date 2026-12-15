@@ -106,6 +106,36 @@ const STATUS: Record<string, ConnectionStatus> = {
 
 /** The open board's awareness, for publishing this person's presence. */
 let active: Awareness | null = null;
+/** The open board's server connection (null for boards only in this browser). */
+let activeProvider: HocuspocusProvider | null = null;
+
+/**
+ * Wait until the open board's server connection has everything: synced with the
+ * server and none of this page's changes still unacknowledged (board history waits
+ * for this before the server takes a version). Resolves false if that takes longer
+ * than `timeoutMs` (offline) or the board has no connection.
+ */
+export function waitForSync(timeoutMs = 6000): Promise<boolean> {
+  const provider = activeProvider;
+  if (!provider) return Promise.resolve(false);
+  const ready = () => provider.synced && !provider.hasUnsyncedChanges;
+  if (ready()) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const started = Date.now();
+    const poll = window.setInterval(() => {
+      if (activeProvider !== provider) {
+        window.clearInterval(poll);
+        resolve(false);
+      } else if (ready()) {
+        window.clearInterval(poll);
+        resolve(true);
+      } else if (Date.now() - started > timeoutMs) {
+        window.clearInterval(poll);
+        resolve(false);
+      }
+    }, 100);
+  });
+}
 
 function currentView(): View {
   const { camera, viewport } = useBoard.getState();
@@ -305,9 +335,11 @@ export function connectBoard(boardId: string, bd: BoardDoc): () => void {
     if (prev.presenting && !s.presenting && usePresence.getState().leading) setLead(false);
   });
   active = awareness;
+  activeProvider = provider;
 
   return () => {
     active = null;
+    if (activeProvider === provider) activeProvider = null;
     followedView = '';
     window.clearTimeout(timer);
     timer = undefined;

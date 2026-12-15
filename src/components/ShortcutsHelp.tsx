@@ -14,6 +14,7 @@ import { openDashboard } from './BoardsDashboard';
 import { exportPdf } from '../pdfExport';
 import { openIconPanel } from '../iconActions';
 import { openBlueprint } from '../blueprintActions';
+import { openHistory } from '../versionActions';
 
 type Tab = 'guide' | 'shortcuts';
 
@@ -71,6 +72,8 @@ function runAction(action: HelpAction) {
       return s.setTool('lifeline');
     case 'blueprint':
       return openBlueprint();
+    case 'history':
+      return openHistory();
   }
 }
 
