@@ -8,6 +8,8 @@ import { myIdentity, useMyIdentity } from '../identity';
 import { boardsApi } from '../api';
 import { isSeen, markSeen, matchNames, mentionQuery, mentionsIn, mentionsOf, splitMentions } from '../mentions';
 import type { CommentMessage, Item, Vec } from '../types';
+import { pushNote } from '../notifications';
+import { glideToBox } from '../cameraGlide';
 
 /**
  * Comments (like Miro): the Comment tool (C) starts a thread where you click;
@@ -134,14 +136,22 @@ export function Comments() {
     const fresh = unseen.filter((m) => !notified.current.has(m.msg.id));
     if (!fresh.length) return;
     fresh.forEach((m) => notified.current.add(m.msg.id));
-    const last = fresh[fresh.length - 1].msg;
-    useBoard
-      .getState()
-      .showNotice(
+    const last = fresh[fresh.length - 1];
+    // A notification (popup and bell) that takes you to the comment.
+    const goThere = () => {
+      const pin = useBoard.getState().items[last.thread];
+      if (!pin) return;
+      glideToBox({ x: pin.x - 160, y: pin.y - 120, w: 320, h: 240 }, 60, 1);
+      useComments.setState({ openId: last.thread, draft: null });
+    };
+    pushNote({
+      kind: 'mention',
+      text:
         fresh.length === 1
-          ? `${last.authorName} mentioned you in a comment: "${last.text.slice(0, 80)}"`
+          ? `${last.msg.authorName} mentioned you in a comment: “${last.msg.text.slice(0, 80)}”`
           : `You were mentioned in ${fresh.length} comments (pins with a red dot).`,
-      );
+      actions: [{ label: 'Go there', primary: true, run: goThere }],
+    });
   }, [unseen]);
   const mentionedThreads = new Set(unseen.map((m) => m.thread));
   // Opening a thread counts its mentions as seen.

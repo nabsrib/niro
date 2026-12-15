@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { KV } from './kv';
-import type { VersionDiff, VersionMeta } from './versions';
+import type { VersionChange, VersionDiff, VersionMeta } from './versions';
 
 /**
  * Board history state shared by boards.ts (which opens versions) and
@@ -34,6 +34,15 @@ export interface VersionsState {
   filter: { who: string; hideAuto: boolean };
   /** A version the list just jumped to (from a restore marker): it flashes briefly. */
   flash: string | null;
+  /**
+   * Marking changes on an opened version: `on` (the bar's switch, on by default), `onlyChanges` (fade the
+   * rest), `index` (the change the arrows went to, -1 = none yet).
+   */
+  compare: { on: boolean; onlyChanges: boolean; index: number };
+  /** What differs between the opened version and the board when it was opened (empty when no version is open). */
+  changes: VersionChange[];
+  /** With "Only changes": the opened version's items that stay clear (everything else fades); null = fade nothing. */
+  keepClear: Record<string, true> | null;
 }
 
 export const useVersions = create<VersionsState>(() => ({
@@ -48,6 +57,9 @@ export const useVersions = create<VersionsState>(() => ({
   viewing: null,
   filter: { who: 'all', hideAuto: false },
   flash: null,
+  compare: { on: true, onlyChanges: false, index: -1 },
+  changes: [],
+  keepClear: null,
 }));
 
 export const listKey = (boardId: string) => `versions:${boardId}`;

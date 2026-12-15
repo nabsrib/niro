@@ -120,6 +120,45 @@ export function restoredContent(version: VersionContent, now: VersionContent): V
   return { items, order: sameOrder ? now.order : order, connectors: keep(version.connectors, now.connectors) };
 }
 
+/** One difference marked on an opened version (compared with the board when the version was opened). */
+export interface VersionChange {
+  id: string;
+  /** removed: in the version, gone from the board now; changed: in both, different; new: on the board now only. */
+  kind: 'removed' | 'changed' | 'new';
+  /** Where to draw it (world units): the version's item, or for `new` the board's. */
+  box: { x: number; y: number; w: number; h: number };
+  /** A short name for it: its first line of text, or its type. */
+  label: string;
+}
+
+const labelOf = (it: Item) => {
+  const line = (it.text ?? '').split('\n').find((l) => l.trim())?.trim() ?? '';
+  return line ? (line.length > 40 ? `${line.slice(0, 39)}…` : line) : it.type;
+};
+
+/**
+ * The items that differ between a version and the board now, in reading order
+ * (top to bottom, then left to right). Comment pins are left out (they aren't drawn
+ * on the board itself); lines are counted by `diffCounts` but not marked.
+ */
+export function changeList(version: VersionContent, now: VersionContent): VersionChange[] {
+  const out: VersionChange[] = [];
+  const box = (it: Item) => ({ x: it.x, y: it.y, w: it.w, h: it.h });
+  for (const id of version.order) {
+    const it = version.items[id];
+    if (!it || it.type === 'comment') continue;
+    const cur = now.items[id];
+    if (!cur) out.push({ id, kind: 'removed', box: box(it), label: labelOf(it) });
+    else if (!sameValue(it, cur)) out.push({ id, kind: 'changed', box: box(it), label: labelOf(it) });
+  }
+  for (const id of now.order) {
+    const it = now.items[id];
+    if (!it || it.type === 'comment' || version.items[id]) continue;
+    out.push({ id, kind: 'new', box: box(it), label: labelOf(it) });
+  }
+  return out.sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
+}
+
 /** Day header of the history timeline: "Today", "Yesterday", or "Sat, 12 Dec 2026". */
 export function dayLabel(at: number, now = Date.now()): string {
   const d = new Date(at);

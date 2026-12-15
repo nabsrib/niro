@@ -106,6 +106,15 @@ const STATUS: Record<string, ConnectionStatus> = {
 
 /** The open board's awareness, for publishing this person's presence. */
 let active: Awareness | null = null;
+/** Listeners for the server's small messages to this person (see `onServerMessage`). */
+const serverMessages = new Set<(payload: string) => void>();
+
+/** Hear the server's small messages to this person over the open board's connection. Returns a function that stops. */
+export function onServerMessage(fn: (payload: string) => void): () => void {
+  serverMessages.add(fn);
+  return () => serverMessages.delete(fn);
+}
+
 /** The open board's server connection (null for boards only in this browser). */
 let activeProvider: HocuspocusProvider | null = null;
 
@@ -219,6 +228,8 @@ export function connectBoard(boardId: string, bd: BoardDoc): () => void {
       usePresence.setState({ status: 'online', deniedReason: null });
       useBoard.setState(scope === 'readonly' ? { readOnly: true, tool: 'select', editingId: null } : { readOnly: false });
     },
+    // A small message from the server for this person (e.g. "notify": a notification is waiting).
+    onStateless: ({ payload }) => serverMessages.forEach((fn) => fn(payload)),
     onAuthenticationFailed: ({ reason }) => {
       usePresence.setState({ status: 'denied', deniedReason: reason, peers: [] });
       useBoard.getState().showNotice(DENIED_MESSAGE[reason] ?? `The server refused this board (${reason}).`, 'error');

@@ -13,6 +13,7 @@ import {
 import { useAccount } from '../account';
 import { toggleFramesPanel, useFramesPanel } from './FramesPanel';
 import { useVersions } from '../versionState';
+import { pollNotes } from '../notifications';
 import { openHistory, toggleHistory } from '../versionActions';
 import { toggleTemplates } from './TemplatesDialog';
 import { setShared, useShared } from '../collab/sharedState';
@@ -42,7 +43,10 @@ export function BoardMenu() {
 
   // Opening the menu picks up boards shared with you and renames made elsewhere.
   useEffect(() => {
-    if (open) void refreshBoards();
+    if (open) {
+      void refreshBoards();
+      void pollNotes();
+    }
   }, [open]);
 
   // Close on outside click or Escape.

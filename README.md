@@ -311,11 +311,16 @@ timer, a vote or private mode runs it (they or the board owner change or end it;
   each version with its author (initials in their color), time and what changed since (added / changed /
   removed); automatic "Before restoring" copies are marked AUTO, each restore shows as a ↺ line linked to the
   version it brought back, the version matching the board is CURRENT; filter by person, hide auto, and point at
-  a version to see its picture. Open a version view only, restore it (after an automatic "Before restoring" version; Ctrl+Z
+  a version to see its picture. An opened version marks what differs from the board: removed since (red dashed),
+  changed (amber), new since (a faded green ghost), with counts, arrows to step through them and "Only changes". Open a version view only, restore it (after an automatic "Before restoring" version; Ctrl+Z
   undoes it) or make a copy as a new board. Nothing is saved on a timer. Account boards keep versions on the
   server (shared by everyone on the board), browser boards in the browser.
 
 ### Collaboration (with the niro server)
+
+- **Notifications**: popups (bottom right) and a bell with the recent ones: a board shared with you (Open /
+  Decline), your role changed, removed from a board, a board deleted, someone opening your board via its link,
+  versions saved or restored by others, @mentions (Go there), and people joining or leaving the board.
 
 - **Live editing**: changes appear for everyone at once and merge (built on Yjs CRDTs); offline edits are
   shared on reconnect. Clashing edits are tidied up automatically.
@@ -572,6 +577,8 @@ niro/
   `src/collab/versionDoc.ts`: versions as Yjs bytes; `src/versionState.ts`: panel state, browser keys;
   `src/versionActions.ts`: save / open / restore / copy / rename / delete (server or browser);
   `src/components/HistoryPanel.tsx`: the history panel and the bar shown while a version is open
+- `src/notifications.ts`: notifications (server ones polled, local ones, popups, bell); `src/liveNotices.ts`: people
+  joining / leaving; `src/components/Notifications.tsx`: the bell and the popups
 - `src/iconLibrary.ts`: the icons (line drawings, categories, search; pure); `src/iconActions.ts`: placing / swapping icons;
   `src/components/IconPanel.tsx`: the icon library panel
 - `src/codeHighlight.ts`: code colors (pure); `src/tags.ts`: tags, colors, tag filter; `src/mentions.ts`: @mentions (pure + seen list)
@@ -609,6 +616,7 @@ niro/
 - `server/boards.mjs`: boards, members, link and guest access, roles, the `/api/boards` API
 - `server/me.mjs`: your settings kept with the account (color), `/api/me`
 - `server/versions.mjs`: board history, `/api/boards/<id>/versions` (`board_version` table, `server/data/versions/`)
+- `server/notifications.mjs`: notifications for each account, `/api/notifications` (`notification` table)
 - `server/assets.mjs`: picture files of image items, `/api/assets/<id>` (`server/data/assets/`)
 
 </details>
@@ -636,6 +644,7 @@ niro/
 | Board pictures for All boards; My templates when signed out | That browser's IndexedDB (`thumb:<id>`, `templates`) |
 | My templates when signed in; your stars and folders for account boards | `server/data/niro.sqlite` (`user_template`, `board_pref`) |
 | Saved versions (board history) | Account boards: `server/data/versions/<board id>/` and `board_version` in `niro.sqlite`; browser boards: that browser's IndexedDB (`versions:<id>`, `version:<id>:<version id>`) |
+| Notifications about your account (shared with you, role, link opens) | `server/data/niro.sqlite` (`notification`, the latest 100 each) |
 | Small preferences (minimap open, timer sound, seen @mentions) | That browser's localStorage |
 
 `server/data/` is git-ignored. Back it up to keep shared boards and accounts.

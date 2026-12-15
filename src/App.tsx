@@ -9,7 +9,7 @@ import { IconPanel } from './components/IconPanel';
 import { BlueprintDialog } from './components/BlueprintDialog';
 import { Comments } from './components/Comments';
 import { FramesPanel } from './components/FramesPanel';
-import { HistoryPanel, VersionBanner } from './components/HistoryPanel';
+import { HistoryPanel, VersionBanner, VersionChanges } from './components/HistoryPanel';
 import { PresentButton, Presenter } from './components/Presenter';
 import { Cursors, FollowBanner, PeerSelections, PeopleBar } from './components/Presence';
 import { AccountButton, AccountDialog } from './components/Account';
@@ -29,15 +29,29 @@ import { ShortcutsHelp } from './components/ShortcutsHelp';
 import { Toolbar } from './components/Toolbar';
 import { ZoomControls } from './components/ZoomControls';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
+import { NotificationBell, NotificationPopups } from './components/Notifications';
+import { startNotifications } from './notifications';
+import { startLiveNotices } from './liveNotices';
+import { useEffect } from 'react';
 
 export default function App() {
   useKeyboardShortcuts();
+  // Notifications: the server's (polled) and live ones from the open board.
+  useEffect(() => {
+    const stopServer = startNotifications();
+    const stopLive = startLiveNotices();
+    return () => {
+      stopServer();
+      stopLive();
+    };
+  }, []);
   // Presenting hides all editing chrome; only the slides and their controls show.
   const presenting = useBoard((s) => s.presenting !== null);
   return (
     <div className="app">
       <Canvas />
       <Comments />
+      {!presenting && <VersionChanges />}
       <PeerSelections />
       <Cursors />
       <FollowBanner />
@@ -60,6 +74,7 @@ export default function App() {
           <div className="top-right">
             <PeopleBar />
             <PresentButton />
+            <NotificationBell />
             <AccountButton />
           </div>
           <div className="corner-controls">
@@ -85,6 +100,7 @@ export default function App() {
       <FloatingReactions />
       <AccountDialog />
       <ShareDialog />
+      {!presenting && <NotificationPopups />}
       <Notice />
     </div>
   );

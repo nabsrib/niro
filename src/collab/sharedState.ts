@@ -78,6 +78,8 @@ export interface SharedState {
   /** Board history: when someone last saved, renamed or deleted a version (open history panels reload). */
   versionsAt?: number;
   lastRestore?: RestoreNote;
+  /** Board history: the last version saved (others get a notification). `message` is the version's. */
+  lastVersion?: RestoreNote;
   timer?: TimerState;
   voting?: VotingState;
   /** identity → item ids voted for. */
@@ -112,6 +114,7 @@ function read(m: Y.Map<unknown>): SharedState {
     grid: grid === 'dots' || grid === 'lines' || grid === 'none' ? grid : undefined,
     versionsAt: typeof m.get('versionsAt') === 'number' ? (m.get('versionsAt') as number) : undefined,
     lastRestore: obj<RestoreNote>('lastRestore'),
+    lastVersion: obj<RestoreNote>('lastVersion'),
     timer: obj<TimerState>('timer'),
     voting: obj<VotingState>('voting'),
     votes,

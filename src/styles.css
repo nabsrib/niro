@@ -759,10 +759,12 @@ button {
 
 .version-banner {
   position: absolute;
-  top: 12px;
+  top: 64px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
   gap: 10px;
   max-width: calc(100vw - 24px);
@@ -5603,3 +5605,219 @@ button.more-tools__side:hover { color: var(--ink); background: #e4e4ea; }
 
 .blueprint__bar .btn { height: 28px; padding: 0 10px; }
 .blueprint__stale { color: var(--muted); font-size: 12px; }
+
+/* ---------- changes marked on an opened version (version history) ---------- */
+
+.version-marks {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.version-mark {
+  position: absolute;
+  border-radius: 8px;
+}
+
+/* In this version, gone from the board now. */
+.version-mark--removed { border: 2px dashed #e5484d; background: rgba(229, 72, 77, 0.06); }
+/* In both, changed since. */
+.version-mark--changed { border: 2px solid #f0a020; background: rgba(240, 160, 32, 0.06); }
+/* On the board now, not in this version: a faded ghost where it is now. */
+.version-mark--new {
+  border: 2px dashed #2f9e55;
+  background: repeating-linear-gradient(135deg, rgba(47, 158, 85, 0.08) 0 8px, rgba(47, 158, 85, 0.02) 8px 16px);
+  opacity: 0.85;
+}
+
+.version-mark--current { box-shadow: 0 0 0 4px rgba(66, 98, 255, 0.35); }
+
+.version-mark__tag {
+  position: absolute;
+  left: -2px;
+  top: -20px;
+  padding: 1px 6px;
+  border-radius: 6px 6px 6px 0;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.version-mark--removed .version-mark__tag { background: #e5484d; }
+.version-mark--changed .version-mark__tag { background: #d98a10; }
+.version-mark--new .version-mark__tag { background: #2f9e55; }
+
+.version-mark__ghost {
+  position: absolute;
+  inset: 6px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: #2f7a4a;
+  font-size: 12px;
+  font-style: italic;
+  text-align: center;
+}
+
+.version-compare {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  border-left: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.version-compare__switch { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; cursor: pointer; }
+.version-compare__counts { display: inline-flex; gap: 6px; color: var(--muted); white-space: nowrap; }
+.version-compare__pos { min-width: 28px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.version-key { padding: 1px 6px; border-radius: 8px; font-weight: 600; }
+.version-key--new { background: #def3e5; color: #1f7a3f; }
+.version-key--changed { background: #fdf0d2; color: #95640a; }
+.version-key--removed { background: #fde2e2; color: #c0282d; }
+
+/* ---------- notifications: the bell (top right) and popups (bottom right) ---------- */
+
+.bell { position: relative; }
+
+.bell__btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+.bell__btn svg { width: 20px; height: 20px; }
+.bell__btn--open { background: var(--accent-soft); color: var(--accent); }
+
+.bell__count {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: #e5484d;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--panel);
+}
+
+.bell__panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  display: flex;
+  flex-direction: column;
+  width: min(360px, calc(100vw - 24px));
+  max-height: min(480px, calc(100vh - 90px));
+  background: var(--panel);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  z-index: 30;
+}
+
+.bell__head {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.bell__empty { margin: 14px; font-size: 13px; color: var(--muted); }
+.bell__list { overflow-y: auto; padding: 4px; }
+
+.note {
+  display: flex;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.note--row + .note--row { border-top: 1px solid var(--border); border-radius: 0; }
+.note--unread { background: #f1f4ff; }
+
+.note__mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: #f0f0f4;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.note__mark--restore { color: #8a4fd8; background: #efe6fb; }
+.note__mark--version { background: #e5e9ff; }
+.note__mark--mention { background: #e5e9ff; }
+.note__mark--shared,
+.note__mark--link-open { background: #def3e5; }
+.note__mark--removed,
+.note__mark--deleted { background: #fde2e2; }
+
+.note__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.note__text { overflow-wrap: anywhere; line-height: 1.35; }
+.note__time { font-size: 11px; color: var(--muted); }
+.note__actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.note__actions .btn { height: 26px; padding: 0 10px; font-size: 12px; }
+
+.note-popups {
+  position: absolute;
+  right: 12px;
+  bottom: 64px;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 8px;
+  width: min(340px, calc(100vw - 24px));
+  z-index: 40;
+}
+
+.note--popup {
+  position: relative;
+  padding-right: 30px;
+  background: var(--panel);
+  border-left: 4px solid var(--accent);
+  box-shadow: var(--shadow);
+  animation: note-in 0.2s ease-out;
+}
+
+.note--popup.note--restore { border-left-color: #8a4fd8; }
+.note--popup.note--shared,
+.note--popup.note--link-open,
+.note--popup.note--joined { border-left-color: #2f9e55; }
+.note--popup.note--removed,
+.note--popup.note--deleted,
+.note--popup.note--left { border-left-color: #9a9aa6; }
+
+.note__close { position: absolute; top: 4px; right: 4px; }
+
+@keyframes note-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 700px) {
+  .note-popups { right: 8px; left: 8px; width: auto; bottom: 124px; }
+  .bell__btn { width: 36px; height: 36px; }
+}

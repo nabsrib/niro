@@ -11,6 +11,8 @@
 // - Boards and sharing: /api/boards... (server/boards.mjs).
 // - Your settings (cursor / avatar color): /api/me (server/me.mjs).
 // - Your saved templates (My templates): /api/templates (server/templates.mjs).
+// - Your notifications (a board shared with you, role changes, link opens): /api/notifications
+//   (server/notifications.mjs).
 // - Board history (saved versions): /api/boards/<id>/versions (server/versions.mjs),
 //   content in server/data/versions/<board id>/<version id>.ydoc.
 // - Picture files of image items: /api/assets/<id> (server/assets.mjs), in server/data/assets/.
@@ -34,6 +36,7 @@ import { TEMPLATE_MAX_BYTES, createTemplates } from './templates.mjs';
 import { createAssets } from './assets.mjs';
 import { linkPreview } from './links.mjs';
 import { VERSION_MAX_BYTES, createVersions, setupVersionTables } from './versions.mjs';
+import { createNotifications, setupNotificationTables } from './notifications.mjs';
 
 const PORT = Number(process.env.PORT ?? 1234);
 const DATA = join(dirname(fileURLToPath(import.meta.url)), 'data');
@@ -49,6 +52,9 @@ db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
 const auth = await createAuth(db, DATA, { onGuestLinked: (guestId, userId) => boards.moveGuest(guestId, userId) });
 const authHandler = toNodeHandler(auth);
 setupBoardTables(db);
+setupNotificationTables(db);
+/** Notifications for each account (shared with you, role changes, link opens…): server/notifications.mjs. */
+const notifications = createNotifications(db);
 const settings = createSettings(db);
 const templates = createTemplates(db);
 const assets = await createAssets(DATA);
@@ -82,6 +88,10 @@ const boards = createBoards(db, {
   },
   closeConnections: (id) => dropConnections(id),
   removeVersions: (id) => versions.removeAll(id),
+  notify: (userId, kind, data) => {
+    notifications.notify(userId, kind, data);
+    pushToUser(userId, 'notify');
+  },
 });
 
 setupVersionTables(db);
@@ -117,6 +127,24 @@ const versions = createVersions(db, {
 function dropConnections(id) {
   const document = server.hocuspocus.documents.get(id);
   document?.connections.forEach((_clients, connection) => connection.webSocket.close(4000, 'Access changed'));
+}
+
+/**
+ * Tell every open page of one person (any board they are live on) that something is waiting
+ * for them: a small "stateless" message over their live connection, so the page fetches its
+ * notifications at once instead of at its next 30-second check.
+ */
+function pushToUser(userId, payload) {
+  server.hocuspocus.documents.forEach((document) => {
+    document.connections.forEach((_clients, connection) => {
+      if (connection.context?.userId !== userId) return;
+      try {
+        connection.sendStateless(payload);
+      } catch {
+        // A connection that is closing: its page checks again when it reconnects.
+      }
+    });
+  });
 }
 
 /** An error the page receives as the reason its live connection was refused. */
@@ -224,6 +252,10 @@ const server = new Server({
     }
     if (path === '/api/boards' || path.startsWith('/api/boards/')) {
       await handleApi(request, response, path, (method, parts, body, user) => boards.handle(method, parts, body, user, safeId));
+      throw null;
+    }
+    if (path === '/api/notifications') {
+      await handleApi(request, response, path, (method, _parts, body, user) => notifications.handle(method, body, user));
       throw null;
     }
     if (path === '/api/me') {

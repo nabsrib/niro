@@ -31,6 +31,7 @@ import { zoomToRead } from '../cameraGlide';
 import { nodeSide, treeChildren, treeDescendants } from '../trees';
 import { useMyIdentity } from '../identity';
 import { dimmedBy, useTagFilter } from '../tags';
+import { useVersions } from '../versionState';
 import { CodeItem, IconItem, LinkItem, TagChips, TaskItem } from './ContentItems';
 import { TableItem } from './TableView';
 import { FragmentItem, LifelineItem } from './SequenceItems';
@@ -49,7 +50,10 @@ export const ItemView = memo(function ItemView({ id, clip }: { id: string; clip?
   const readOnly = useBoard((s) => s.readOnly);
   const me = useMyIdentity();
   // The search bar's tag filter: items without one of the picked tags fade back.
-  const dimmed = useTagFilter((f) => dimmedBy(f.tags, item));
+  const tagDimmed = useTagFilter((f) => dimmedBy(f.tags, item));
+  // An opened version with "Only changes": everything that didn't change fades back too.
+  const versionDimmed = useVersions((v) => v.keepClear !== null && !v.keepClear[id]);
+  const dimmed = tagDimmed || versionDimmed;
   const ref = useRef<HTMLDivElement>(null);
   const type = item?.type;
 

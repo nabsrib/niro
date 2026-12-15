@@ -6,15 +6,18 @@ import { uid } from './geometry';
 import { myIdentity } from './identity';
 import { fromBase64, toBase64 } from './collab/boardDoc';
 import { contentOf, type VersionLook } from './collab/versionDoc';
-import { setShared, useShared, withoutPrivateMarking } from './collab/sharedState';
+import { setShared, useShared, withoutPrivateMarking, type RestoreNote } from './collab/sharedState';
+import { pushNote } from './notifications';
 import { usePresence, waitForSync } from './collab/connection';
 import { boardStorage, closeVersion, copyVersionAsBoard, liveSnapshot, moveVersions, openVersion, viewingVersion } from './boards';
 import { browserVersionCount, listKey, useVersions, versionKey } from './versionState';
 import { useFramesPanel } from './components/FramesPanel';
 import { collectExport, contentToSvg } from './exportImage';
 import { measureText } from './exportActions';
+import { glideToBox } from './cameraGlide';
 import {
   MAX_VERSIONS,
+  changeList,
   cleanMessage,
   defaultMessage,
   diffCounts,
@@ -254,7 +257,7 @@ async function save(message: string, kind: VersionKind, always: boolean, restore
     if (useBoard.getState().boardId === boardId) {
       useVersions.setState((st) => ({ list: [saved, ...st.list.filter((v) => v.id !== saved.id)], listFor: boardId, diffs: { ...st.diffs, [saved.id]: { added: 0, changed: 0, removed: 0 } } }));
     }
-    announce();
+    announce(kind === 'manual' ? { lastVersion: { by: myIdentity(), byName: usePresence.getState().me.name, message: saved.message, at: Date.now() } } : {});
     return 'saved';
   } catch (err) {
     notice(`Could not save the version: ${errorText(err)}`, 'error');
@@ -282,16 +285,53 @@ export async function saveVersion(message: string): Promise<boolean> {
 
 // ---------- opening, restoring, copying ----------
 
-/** Show a version read-only instead of the live board. */
+/**
+ * The live board as it was when a version was opened: what the version is compared with
+ * (the live board itself isn't open meanwhile). Kept while stepping from version to version.
+ */
+let liveAtOpen: VersionContent | null = null;
+
+/** Show a version read-only instead of the live board, with its changes marked. */
 export async function viewVersion(v: VersionMeta) {
   const boardId = useBoard.getState().boardId;
   if (!boardId) return;
   try {
     const data = await versionData(boardId, v.id);
+    if (!viewingVersion()) liveAtOpen = liveContent();
     await openVersion(boardId, v, data.bytes);
+    useVersions.setState((s) => ({ compare: { ...s.compare, index: -1 } }));
+    markChanges();
   } catch (err) {
     notice(`Could not open the version: ${errorText(err)}`, 'error');
   }
+}
+
+/** Work out the opened version's changes (and what "Only changes" keeps clear). */
+function markChanges() {
+  const st = useVersions.getState();
+  if (!st.viewing || !liveAtOpen) {
+    if (st.changes.length || st.keepClear) useVersions.setState({ changes: [], keepClear: null });
+    return;
+  }
+  const changes = changeList(liveContent(), liveAtOpen);
+  const keepClear = st.compare.on && st.compare.onlyChanges ? Object.fromEntries(changes.filter((c) => c.kind !== 'new').map((c) => [c.id, true as const])) : null;
+  useVersions.setState({ changes, keepClear });
+}
+
+/** The version bar's switches: show changes, only changes. */
+export function setCompare(patch: Partial<{ on: boolean; onlyChanges: boolean }>) {
+  useVersions.setState((s) => ({ compare: { ...s.compare, ...patch } }));
+  markChanges();
+}
+
+/** Go to the next (or previous) change on the opened version: the view glides there. */
+export function stepChange(by: 1 | -1) {
+  const st = useVersions.getState();
+  if (!st.changes.length) return;
+  const index = st.compare.index < 0 ? (by > 0 ? 0 : st.changes.length - 1) : (st.compare.index + by + st.changes.length) % st.changes.length;
+  useVersions.setState({ compare: { ...st.compare, on: true, index } });
+  if (!st.compare.on) markChanges();
+  glideToBox(st.changes[index].box, 120);
 }
 
 /** Back to the live board. */
@@ -453,13 +493,31 @@ useBoard.subscribe((s, prev) => {
   diffTimer = window.setTimeout(() => void computeDiffs(), DIFF_DELAY);
 });
 
+// Back on the live board (or another board opened): nothing is marked any more.
+useVersions.subscribe((s, prev) => {
+  if (prev.viewing && !s.viewing) {
+    liveAtOpen = null;
+    markChanges();
+  }
+});
+
 // Someone saved, renamed or deleted a version (another person or tab): reload an open list.
-// Someone restored a version: tell everyone else on the board.
+// Someone else saved or restored a version: a notification (popup and bell).
+/** When the open board's shared state was bound: what arrives in the first moments is old news (syncing in). */
+let boundAt = 0;
+const SETTLE_MS = 4000;
 useShared.subscribe((s, prev) => {
+  if (s.bound && !prev.bound) boundAt = Date.now();
   if (!s.bound || !prev.bound) return; // a board was just opened: nothing new happened
   if (s.versionsAt !== prev.versionsAt && useVersions.getState().open) void loadList();
-  const r = s.lastRestore;
-  if (r && r.at !== prev.lastRestore?.at && r.by !== myIdentity() && Date.now() - r.at < 15_000) {
-    notice(`${r.byName || 'Someone'} restored the version "${r.message}".`);
+  // New since the board opened (times from other computers aren't compared: their clocks may differ).
+  const fresh = (r: RestoreNote | undefined, before: RestoreNote | undefined): r is RestoreNote =>
+    !!r && r.at !== before?.at && r.by !== myIdentity() && Date.now() - boundAt > SETTLE_MS;
+  const show = { label: 'Show history', primary: true, run: () => openHistory() };
+  if (fresh(s.lastRestore, prev.lastRestore)) {
+    pushNote({ kind: 'restore', text: `${s.lastRestore.byName || 'Someone'} restored the version “${s.lastRestore.message}”. Ctrl+Z won’t undo it for you; its “Before restoring” version can.`, actions: [show] });
+  }
+  if (fresh(s.lastVersion, prev.lastVersion)) {
+    pushNote({ kind: 'version', text: `${s.lastVersion.byName || 'Someone'} saved the version “${s.lastVersion.message}”.`, actions: [show] });
   }
 });

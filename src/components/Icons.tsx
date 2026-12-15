@@ -440,6 +440,12 @@ export const Icons = {
       <path d="M15 7l5 5-5 5" fill="currentColor" />
     </Svg>
   ),
+  bell: () => (
+    <Svg>
+      <path d="M6 16V11a6 6 0 0112 0v5l1.5 2h-15z" />
+      <path d="M10 20a2 2 0 004 0" />
+    </Svg>
+  ),
   history: () => (
     <Svg>
       <path d="M3 12a9 9 0 103-6.7L3 8" />

@@ -12,6 +12,7 @@ import {
   MAX_MESSAGE,
   restoreCounts,
   versionTime,
+  type VersionChange,
   type VersionDiff,
   type VersionMeta,
 } from '../versions';
@@ -26,7 +27,9 @@ import {
   renameVersion,
   restoreVersion,
   saveVersion,
+  setCompare,
   showDiff,
+  stepChange,
   versionPicture,
   versionRights,
   viewVersion,
@@ -462,15 +465,58 @@ function VersionRow({
   );
 }
 
+/** At most this many changes are outlined at once. */
+const MAX_MARKS = 400;
+const MARK_LABEL: Record<VersionChange['kind'], string> = { removed: 'removed since', changed: 'changed since', new: 'new since' };
+
+/**
+ * Changes marked on an opened version (screen space, like search outlines): red dashed = in this
+ * version but gone from the board now, amber = changed since, a faded green dashed ghost = on the
+ * board now but not in this version. The change the arrows went to is highlighted.
+ */
+export function VersionChanges() {
+  const on = useVersions((s) => s.viewing !== null && s.compare.on);
+  const changes = useVersions((s) => s.changes);
+  const index = useVersions((s) => s.compare.index);
+  const camera = useBoard((s) => s.camera);
+  if (!on || !changes.length) return null;
+  return (
+    <div className="version-marks" aria-hidden="true">
+      {changes.slice(0, MAX_MARKS).map((c, i) => {
+        const w = c.box.w * camera.z;
+        const h = c.box.h * camera.z;
+        return (
+          <div
+            key={`${c.kind}:${c.id}`}
+            className={`version-mark version-mark--${c.kind}${i === index ? ' version-mark--current' : ''}`}
+            style={{ left: c.box.x * camera.z + camera.x - 4, top: c.box.y * camera.z + camera.y - 4, width: w + 8, height: h + 8 }}
+          >
+            <span className="version-mark__tag">{MARK_LABEL[c.kind]}</span>
+            {c.kind === 'new' && w > 60 && h > 24 && <span className="version-mark__ghost">{c.label}</span>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /** The bar shown while a saved version is on the board instead of the live board. */
 export function VersionBanner() {
   const viewing = useVersions((s) => s.viewing);
   const busy = useVersions((s) => s.busy);
+  const compare = useVersions((s) => s.compare);
+  const changes = useVersions((s) => s.changes);
   useBoard((s) => s.boards);
   if (!viewing) return null;
   const v = viewing.meta;
   const rights = versionRights();
   const auto = v.kind === 'before-restore';
+  const count = (k: VersionChange['kind']) => changes.filter((c) => c.kind === k).length;
+  const counts = [
+    [count('new'), 'new', 'version-key--new'],
+    [count('changed'), 'changed', 'version-key--changed'],
+    [count('removed'), 'removed', 'version-key--removed'],
+  ] as const;
   return (
     <div className={`version-banner${auto ? ' version-banner--auto' : ''}`} data-ui role="status">
       <Icons.history />
@@ -481,6 +527,38 @@ export function VersionBanner() {
         <span title={fullTime(v.createdAt)}>
           {v.authorName || 'Someone'} · {versionTime(v.createdAt)} · {v.itemCount} item{v.itemCount === 1 ? '' : 's'} · view only
         </span>
+      </span>
+      <span className="version-compare" title="Compared with the board as it was when you opened this version">
+        <label className="version-compare__switch">
+          <input type="checkbox" checked={compare.on} onChange={(e) => setCompare({ on: e.target.checked })} />
+          Show changes
+        </label>
+        {compare.on && (
+          <>
+            {changes.length ? (
+              <span className="version-compare__counts">
+                {counts.map(([n, label, cls]) => (n ? <span key={label} className={`version-key ${cls}`}>{n} {label}</span> : null))}
+              </span>
+            ) : (
+              <span className="version-compare__counts">Same as the board now</span>
+            )}
+            {changes.length > 0 && (
+              <>
+                <button className="icon-btn icon-btn--sm" title="Previous change" aria-label="Previous change" onClick={() => stepChange(-1)}>
+                  <Icons.chevronLeft />
+                </button>
+                <span className="version-compare__pos">{compare.index >= 0 ? `${compare.index + 1}/${changes.length}` : `${changes.length}`}</span>
+                <button className="icon-btn icon-btn--sm" title="Next change" aria-label="Next change" onClick={() => stepChange(1)}>
+                  <Icons.chevronRight />
+                </button>
+                <label className="version-compare__switch">
+                  <input type="checkbox" checked={compare.onlyChanges} onChange={(e) => setCompare({ onlyChanges: e.target.checked })} />
+                  Only changes
+                </label>
+              </>
+            )}
+          </>
+        )}
       </span>
       {rights.canSave && (
         <button className="btn btn--primary" disabled={busy} onClick={() => void restoreVersion(v)}>

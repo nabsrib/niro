@@ -65,7 +65,7 @@ const isGuest = (user) => !!user.isAnonymous;
  * a board's .ydoc path; `closeConnections(id)` drops everyone's live connection to
  * a board (they reconnect and are checked again, e.g. after a role change).
  */
-export function createBoards(db, { boardFileOf, removeFile, closeConnections, removeVersions }) {
+export function createBoards(db, { boardFileOf, removeFile, closeConnections, removeVersions, notify = () => {} }) {
   const q = {
     board: db.prepare('SELECT * FROM board WHERE id = ?'),
     member: db.prepare('SELECT role FROM board_member WHERE board_id = ? AND user_id = ?'),
@@ -84,6 +84,7 @@ export function createBoards(db, { boardFileOf, removeFile, closeConnections, re
     recent: db.prepare(
       'INSERT INTO board_recent (board_id, user_id, opened_at) VALUES (?, ?, ?) ON CONFLICT (board_id, user_id) DO UPDATE SET opened_at = excluded.opened_at',
     ),
+    recentOne: db.prepare('SELECT 1 FROM board_recent WHERE board_id = ? AND user_id = ?'),
     leave: db.prepare('DELETE FROM board_member WHERE board_id = ? AND user_id = ?'),
     leaveRecent: db.prepare('DELETE FROM board_recent WHERE board_id = ? AND user_id = ?'),
     setMember: db.prepare(
@@ -125,6 +126,16 @@ export function createBoards(db, { boardFileOf, removeFile, closeConnections, re
   /** Whether the role comes only from link access (then the board goes into their list as "recent"). */
   const viaLink = (board, user) => board.owner_id !== user.id && !q.member.get(board.id, user.id);
 
+  /** Someone opened a board through its link: it goes into their list; the first time, the owner is told. */
+  const openedViaLink = (board, user) => {
+    const first = !q.recentOne.get(board.id, user.id);
+    q.recent.run(board.id, user.id, Date.now());
+    if (first) notify(board.owner_id, 'link-open', { boardId: board.id, boardName: board.name, from: personName(user) });
+  };
+  const personName = (user) => `${String(user.name ?? '').trim() || 'Someone'}${isGuest(user) ? ' (guest)' : ''}`;
+  /** What notifications say about a board. */
+  const about = (board, user, extra = {}) => ({ boardId: board.id, boardName: board.name, from: personName(user), ...extra });
+
   const view = (board, user) => {
     const owner = q.userById.get(board.owner_id);
     const pref = q.pref.get(board.id, user.id);
@@ -149,7 +160,7 @@ export function createBoards(db, { boardFileOf, removeFile, closeConnections, re
     if (!board) return { reason: 'not-found' };
     const role = roleFor(board, user);
     if (!role) return { reason: isGuest(user) ? 'guest-no-access' : 'no-access' };
-    if (viaLink(board, user)) q.recent.run(boardId, user.id, Date.now());
+    if (viaLink(board, user)) openedViaLink(board, user);
     return { role };
   }
 
@@ -207,7 +218,7 @@ export function createBoards(db, { boardFileOf, removeFile, closeConnections, re
     if (!sub) {
       if (method === 'GET') {
         needRole(board, user, ['owner', 'editor', 'viewer']);
-        if (viaLink(board, user)) q.recent.run(id, user.id, now);
+        if (viaLink(board, user)) openedViaLink(board, user);
         return [200, view(board, user)];
       }
       if (method === 'PATCH') {
@@ -247,6 +258,8 @@ export function createBoards(db, { boardFileOf, removeFile, closeConnections, re
           closeConnections(id);
           return [200, { deleted: false }];
         }
+        // Members are told the board is gone.
+        for (const m of q.members.all(id)) notify(m.id, 'deleted', about(board, user));
         q.del.run(id);
         q.delMembers.run(id);
         q.delRecents.run(id);
@@ -278,6 +291,8 @@ export function createBoards(db, { boardFileOf, removeFile, closeConnections, re
         if (!invited) throw new HttpError(404, 'No niro account uses that email. Ask them to create one first.');
         if (invited.id === board.owner_id) throw new HttpError(400, 'That’s the board’s owner.');
         q.setMember.run(id, invited.id, body.role, now);
+        // Told first: their open pages hear it before any connection is dropped.
+        notify(invited.id, 'shared', about(board, user, { role: body.role }));
         closeConnections(id);
         return [201, { id: invited.id, name: invited.name, email: invited.email, role: body.role }];
       }
@@ -289,14 +304,18 @@ export function createBoards(db, { boardFileOf, removeFile, closeConnections, re
       if (!ROLES.has(body.role)) throw new HttpError(400, 'Pick editor or viewer.');
       if (!q.member.get(id, memberId)) throw new HttpError(404, 'Not a member of this board.');
       q.setMember.run(id, memberId, body.role, now);
+      notify(memberId, 'role', about(board, user, { role: body.role }));
       closeConnections(id);
       return [200, { ok: true }];
     }
     if (method === 'DELETE') {
       // The owner removes someone, or someone leaves.
       if (memberId !== user.id) needRole(board, user, ['owner']);
+      const wasMember = !!q.member.get(id, memberId);
       q.leave.run(id, memberId);
       q.leaveRecent.run(id, memberId);
+      // Told before their connection to this board is dropped, so the message still reaches that page.
+      if (memberId !== user.id && wasMember) notify(memberId, 'removed', about(board, user));
       closeConnections(id);
       return [200, { ok: true }];
     }
